@@ -63,6 +63,14 @@
   .pfcard.legend{border-color:#b06aff;background:linear-gradient(#2a1a3a,#18181e)}
   .pfcard.legend.sel{border-color:var(--gold)}
   .legendt{color:#d8a0ff;font-size:11px;letter-spacing:1px}
+  .pfright{flex:1;display:flex;flex-direction:column;gap:7px;min-height:0;min-width:0}
+  .pfright #pfGrid{flex:1}
+  .pfcats{display:flex;gap:6px}
+  .pfcats button{flex:1;font:inherit;font-size:clamp(11px,2.6vh,14px);letter-spacing:1px;padding:7px 4px 5px;border-radius:11px;border:3px solid #111;background:#22222a;color:#ddd;cursor:pointer;box-shadow:0 3px 0 #111;line-height:1.15}
+  .pfcats button small{display:block;font-family:Arial,sans-serif;font-weight:bold;font-size:10px;opacity:.8;letter-spacing:0}
+  .pfcats button.c-free.on{background:#2e9a4a;color:#fff}.pfcats button.c-common.on{background:#2d6ad8;color:#fff}
+  .pfcats button.c-pro.on{background:#ffb02a;color:#111}.pfcats button.c-legend{border-color:#6a2aa8}.pfcats button.c-legend.on{background:linear-gradient(135deg,#8a3ae0,#c86aff);color:#fff;border-color:#111}
+  .pfcats button:active{transform:translateY(2px);box-shadow:0 1px 0 #111}
   .pfsec{grid-column:1/-1;text-align:left;font-size:13px;letter-spacing:1px;color:var(--gold);padding:6px 4px 0;border-bottom:2px solid var(--line)}
   .pfsec small{font-family:Arial,sans-serif;font-weight:bold;color:#999;font-size:11px;letter-spacing:0;margin-left:6px}
   .vsav{width:clamp(110px,42vh,240px);height:clamp(110px,42vh,240px);filter:drop-shadow(0 10px 18px #000c)}
@@ -84,7 +92,47 @@
   #online input{width:min(200px,24vw);font-size:clamp(18px,5vh,26px)}
   @media (max-height:460px){.oncard{padding:10px 14px;gap:6px}.oncard .btn{padding:7px 10px;font-size:15px}.oncard .row .btn.small{padding:5px 10px;font-size:12px}}
   #a2hs{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#16161be8;border:2px solid #ffd84a;border-radius:14px;padding:8px 38px 8px 14px;font:13px Arial,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 6px 20px #000a}
+  #a2hsBig{position:fixed;inset:0;z-index:90;background:#000c;display:flex;align-items:center;justify-content:center}
+  #a2hsBig>div{background:#16161b;border:3px solid #ffd84a;border-radius:18px;padding:16px 22px;max-width:min(520px,90vw);font:15px/1.5 Arial,sans-serif;color:#eee;text-align:left}
+  #a2hsBig h3{margin:0 0 6px;font:18px "Arial Black",Arial;color:#ffd84a}#a2hsBig b{color:#ffd84a}#a2hsBig ol{margin:6px 0;padding-left:22px}#a2hsBig .btn{margin:6px 0 0}
   #a2hs b{color:#ffd84a}#a2hs button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+  .profbtn{box-sizing:border-box}
+  .frbtn{padding:3px 16px 3px 3px}.frbtn svg{flex:0 0 auto;width:54px;height:54px}
+  @media (max-height:460px){.frbtn svg{width:44px;height:44px}}
+  #frBadge.on{color:#5fe07a}
+  .frpanel{width:min(900px,96vw);height:min(560px,94vh);padding:12px 16px;display:flex;flex-direction:column;box-sizing:border-box;position:relative}
+  .frpanel .sel-head .btn.small{margin:0}
+  .frcode{font-family:Arial,sans-serif;font-weight:bold;font-size:11px;color:#bbb;text-align:right;line-height:1.2}
+  .frcode b{display:block;font-family:"Arial Black",sans-serif;font-size:clamp(16px,4.4vh,22px);color:var(--gold);letter-spacing:3px;user-select:text;-webkit-user-select:text}
+  .fraddrow{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+  .fraddrow input{width:min(220px,30vw);font-size:16px;padding:6px 8px;letter-spacing:3px;border-width:2px}
+  .fraddrow .btn.small{margin:0}.fraddrow .msg{flex:1;text-align:left;margin:0;font-size:12px}
+  .frlist{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-content:start;padding:2px}
+  .frrow{display:flex;align-items:center;gap:10px;background:#18181e;border:3px solid #2a2a32;border-radius:14px;padding:6px 10px;cursor:pointer;text-align:left}
+  .frrow:active{transform:scale(.98)}
+  .frrow canvas{width:58px;height:58px;flex:0 0 auto}
+  .frrow .fn{font-size:16px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frst{font-family:Arial,sans-serif;font-weight:bold;font-size:12px;color:#999;display:flex;align-items:center;gap:5px;margin-top:2px}
+  .frst i{width:10px;height:10px;border-radius:50%;background:#666;display:inline-block}
+  .frst.on{color:#5fe07a}.frst.on i{background:#3ad85a;box-shadow:0 0 8px #3ad85a}.frst.chk i{background:#ffd84a}
+  .frempty{grid-column:1/-1;font-family:Arial,sans-serif;font-weight:bold;color:#aaa;font-size:14px;line-height:1.6;padding:24px 10px;text-align:center}
+  .frcardwrap{position:absolute;inset:0;background:#000a;border-radius:16px;display:flex;align-items:center;justify-content:center;z-index:3}
+  .frcard{background:#16161b;border:3px solid var(--gold);border-radius:18px;padding:14px 18px;width:min(560px,88%);display:flex;gap:16px;align-items:center;box-shadow:0 12px 40px #000c;position:relative}
+  .frcard canvas{width:clamp(110px,32vh,170px);height:clamp(110px,32vh,170px);flex:0 0 auto}
+  .frcard .fcn{font-size:clamp(18px,5vh,26px);letter-spacing:1px;text-align:left}
+  .frcard .fch{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;text-align:left}
+  .frcard .fch img{width:44px;height:44px;object-fit:contain;background:#2a2a32;border-radius:10px;border:2px solid #111}
+  .fstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+  .fstats div{background:#0d0d10;border:2px solid #2c2c34;border-radius:10px;padding:4px 2px;text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:10px;color:#999}
+  .fstats b{display:block;font-family:"Arial Black",sans-serif;font-size:clamp(14px,4vh,20px);color:#fff}
+  .fsince{font-family:Arial,sans-serif;font-size:11px;color:#888;text-align:left}
+  .frcard .fbtns{display:flex;gap:8px;margin-top:8px}.frcard .fbtns .btn.small{margin:0}
+  .frpop{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:80;background:#16161bf2;border:3px solid var(--gold);border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 12px 40px #000c;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .frpop canvas{width:64px;height:64px}
+  .frpop .ft{font-size:15px;text-align:left;line-height:1.3}.frpop .ft small{display:block;font-family:Arial,sans-serif;font-weight:bold;color:#bbb;font-size:12px}
+  .frpop .btn.small{margin:0 0 0 4px}
+  .fradd-btn{background:#2e9a4a !important;color:#fff !important;margin:4px auto 0 !important;display:block}
+  .fradd-btn[disabled]{opacity:.85;background:#3a3a44 !important}
   .cornerback{position:absolute;left:12px;top:10px;margin:0 !important;padding:4px 18px 8px !important;font-size:30px !important;line-height:1}
   @media (max-height:460px){#pfBig{width:min(120px,30vh) !important}.pfname input{width:110px;font-size:13px}.profbtn canvas{width:44px;height:44px}}
   .tabs{display:flex;gap:4px}
@@ -110,6 +158,8 @@
   .aname{position:absolute;top:12%;left:0;right:0;text-align:center;display:flex;flex-direction:column;align-items:center}
   .aname span,.vsarena span{font-size:clamp(22px,7vh,46px);color:#ffd84a;letter-spacing:2px;-webkit-text-stroke:2px #3a1a00;text-shadow:0 4px 0 #3a1a00,0 0 18px #ffb02a88}
   .aname small,.vsarena small{margin-top:2px;font-size:clamp(10px,2.6vh,15px);background:linear-gradient(#27a35a,#13703a);color:#fff;padding:3px 14px;border-radius:8px;border:2px solid #0a3a1c;letter-spacing:2px}
+  .acard[data-table="10"]{border-color:#c86aff;box-shadow:0 10px 30px #000a,0 0 0 3px #111 inset,0 0 28px #b06aff88}
+  .acard[data-table="10"] .acpu{background:#6a2aa8;color:#fff}
   .acpu{position:absolute;top:8px;right:10px;font-size:10px;background:#000a;color:#ffcf6a;padding:3px 8px;border-radius:8px}
   .apot{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:10px}
   .apot div{background:#000b;border:2px solid #ffffff40;border-radius:12px;padding:5px 12px;font-size:12px;display:flex;align-items:center;gap:5px;color:#ddd}
@@ -236,6 +286,7 @@
   <div class="coins" id="topCoins"><span class="coin"></span><span id="coinVal">0</span></div>
   <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M7 19h34v23H7z" fill="#f4efe2" stroke="#111" stroke-width="3"/><path d="M4 7h40l3 12H1z" fill="#e15b55" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M12 7l-3 12M20 7l-1 12M28 7l1 12M36 7l3 12" stroke="#fff" stroke-width="3.5"/><rect x="19" y="27" width="10" height="15" fill="#2d55a8" stroke="#111" stroke-width="2.5"/><rect x="10" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><rect x="32" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><circle cx="26.5" cy="35" r="1.4" fill="#ffd84a"/></svg><span>STORE</span></button>
 </div>
+<button class="profbtn frbtn" id="frBtn" data-act="friends" aria-label="Friends"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="17" cy="16" r="8" fill="#7fd8ff" stroke="#111" stroke-width="3"/><path d="M3 40c0-9 6-14 14-14s14 5 14 14z" fill="#2d55a8" stroke="#111" stroke-width="3"/><circle cx="33" cy="18" r="7" fill="#ffd84a" stroke="#111" stroke-width="3"/><path d="M27 29c2-1 4-1.5 6-1.5 7 0 12 4.5 12 12.5H32" fill="#e15b55" stroke="#111" stroke-width="3"/></svg><span><b>FRIENDS</b><i id="frBadge">0 ONLINE</i></span></button>
 <button class="profbtn" id="profBtn" data-act="profile" aria-label="Profile"><canvas width="128" height="128" data-av="" data-fr=""></canvas><span><b id="profNm">PLAYER</b><i>PROFILE</i></span></button>
 <div class="toast" id="toast"></div>
 
@@ -287,7 +338,7 @@
   <div class="vsrow">
     <div class="vsp left" id="vsMe"><canvas class="vsav" width="256" height="256" data-av="" data-fr=""></canvas><div class="pn"></div><div class="bal"><span class="coin"></span><b>0</b></div></div>
     <div class="vsmid"><div class="vstxt">VS</div><div class="potbox" id="vsPotBox"><div class="pile"><span class="coin"></span><span class="coin"></span><span class="coin"></span><span class="coin"></span><span class="coin"></span></div><div class="potv"><span class="coin"></span><b id="vsPot">0</b></div></div></div>
-    <div class="vsp right" id="vsOpp"><canvas class="vsav" width="256" height="256" data-av="" data-fr=""></canvas><div class="pn"></div><div class="bal"><span class="coin"></span><b>0</b></div></div>
+    <div class="vsp right" id="vsOpp"><canvas class="vsav" width="256" height="256" data-av="" data-fr=""></canvas><div class="pn"></div><div class="bal"><span class="coin"></span><b>0</b></div><button class="btn small fradd-btn" id="vsFr" data-act="fradd" style="display:none">+ ADD FRIEND</button></div>
   </div>
   <div class="vsbot"><button class="btn small" id="vsBack" data-act="vsback">BACK</button><button class="btn red vsgo" id="vsGo" data-act="vsgo">START FIGHTING</button><div class="msg" id="vsMsg"></div></div>
 </div></div>
@@ -336,7 +387,7 @@
       <div class="msg" id="pfNameMsg" style="font-size:11.5px;margin:2px 0"></div>
       <div class="power" id="pfInfo"></div>
     </div>
-    <div class="grid" id="pfGrid"></div>
+    <div class="pfright"><div class="pfcats" id="pfCats"></div><div class="grid" id="pfGrid"></div></div>
   </div>
   <div class="sel-foot">
     <button class="btn small" data-act="pfback">BACK</button>
@@ -344,6 +395,14 @@
     <button class="btn small red" id="pfGo" data-act="pfgo">EQUIP</button>
   </div>
 </div></div>
+
+<div id="friends" class="ov"><div class="panel frpanel">
+  <div class="sel-head"><button class="btn small" data-act="frback">&#8249; BACK</button><h2>FRIENDS</h2><div class="frcode">YOUR FRIEND CODE<b id="frMyCode">--------</b></div></div>
+  <div class="fraddrow"><input id="frCodeIn" maxlength="8" placeholder="FRIEND CODE" autocomplete="off" spellcheck="false"><button class="btn small blue" data-act="frbycode">SEND REQUEST</button><div class="msg" id="frMsg"></div></div>
+  <div class="frlist" id="frList"></div>
+  <div class="frcardwrap" id="frCardWrap" style="display:none"><div class="frcard" id="frCard"></div></div>
+</div></div>
+<div class="frpop" id="frPop" style="display:none"></div>
 
 <div id="settings" class="ov"><div class="panel" style="min-width:min(460px,90vw)">
   <h1>SET<span>TINGS</span></h1>
@@ -386,6 +445,7 @@
   <h2 id="resText">YOU WIN</h2>
   <div class="reward" id="resReward"></div>
   <div class="msg" id="resMsg"></div>
+  <button class="btn small fradd-btn" id="resFr" data-act="fradd" style="display:none">+ ADD FRIEND</button>
   <button class="btn red" id="btnRematch" data-act="rematch">REMATCH</button>
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
