@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v5.2 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.3 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -4620,7 +4620,7 @@ function frRender() {
   $('frMyCode').textContent = PROF.uid;
   const L = PROF.friends.slice().sort((a, b) => (FR.online[b.uid] ? 1 : 0) - (FR.online[a.uid] ? 1 : 0) || a.name.localeCompare(b.name));
   $('frList').innerHTML = L.length ? L.map(f => `<div class="frrow" data-fid="${f.uid}"><canvas width="128" height="128" data-av="${f.av}" data-fr="${f.fr}"></canvas><div style="min-width:0"><div class="fn">${f.name}</div>${frStatus(f)}</div></div>`).join('')
-    : '<div class="frempty">No friends yet.<br>Play an <b>ONLINE</b> match and tap <b>+ ADD FRIEND</b> on the versus screen or after the fight,<br>or send your friend code above to a friend and type theirs.</div>';
+    : '<div class="frempty">No friends yet.<br>Play a <b>MULTIPLAYER</b> match and tap <b>+ ADD FRIEND</b> on the versus screen or after the fight,<br>or send your friend code above to a friend and type theirs.</div>';
   if (FR.cardFor) frShowCard(FR.cardFor, true);
 }
 function frShowCard(uid, keep) {
@@ -4740,7 +4740,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.2' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.3' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
