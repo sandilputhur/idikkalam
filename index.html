@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Idikkalam</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Idikkalam">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{--gold:#ffd84a;--red:#e15b55;--blue:#2d55a8;--panel:rgba(18,18,22,.92);--line:#2c2c34}
+  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;width:100%;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    font-family:"Arial Black","Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #game{display:block;position:fixed;left:0;top:0}
+  .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:5}
+  .ov.show{display:flex}
+  .panel{background:var(--panel);border:3px solid #0c0c0e;border-radius:18px;padding:20px 28px;
+    box-shadow:0 12px 40px rgba(0,0,0,.65);text-align:center;max-width:92vw;max-height:94vh;overflow:auto}
+  h1{margin:0 0 4px;font-size:clamp(30px,7.5vh,64px);letter-spacing:2px;line-height:1;
+    text-shadow:4px 4px 0 #111,-2px -2px 0 #111,2px -2px 0 #111,-2px 2px 0 #111}
+  h1 span{color:var(--red)}
+  h2{margin:0;font-size:clamp(18px,4.4vh,30px);letter-spacing:1px;text-shadow:3px 3px 0 #111}
+  .sub{color:#bbb;font-family:Arial,sans-serif;font-weight:bold;font-size:13px;margin-bottom:12px;letter-spacing:3px}
+  .btn{display:block;width:min(320px,68vw);margin:8px auto;padding:11px 10px;font:inherit;font-size:clamp(15px,3.4vh,21px);
+    color:#111;background:#f2f2f2;border:3px solid #111;border-radius:12px;box-shadow:0 5px 0 #111;cursor:pointer;letter-spacing:1px}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #111}
+  .btn.red{background:var(--red);color:#fff}.btn.blue{background:var(--blue);color:#fff}.btn.gold{background:var(--gold);color:#111}
+  .btn.small{display:inline-block;width:auto;padding:8px 16px;font-size:15px;margin:5px}
+  .btn[disabled]{opacity:.45;pointer-events:none}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center}
+  input{font:inherit;font-size:24px;width:190px;text-align:center;text-transform:uppercase;padding:7px;border-radius:10px;border:3px solid #111;letter-spacing:6px}
+  .code{font-size:42px;letter-spacing:10px;color:var(--gold);text-shadow:3px 3px 0 #111;margin:6px 0}
+  .msg{font-family:Arial,sans-serif;font-weight:bold;color:#ddd;font-size:14px;min-height:18px;margin:7px 0}
+  .help{font-family:Arial,sans-serif;text-align:left;font-size:13.5px;line-height:1.5;color:#ddd}
+  .help b{color:var(--gold)}
+  .coins{display:inline-flex;align-items:center;gap:7px;background:#0d0d10;border:2px solid #333;border-radius:20px;padding:4px 12px 4px 6px;font-size:16px;color:var(--gold)}
+  .coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffcf33 45%,#c98a12);border:2px solid #7a5208;display:inline-block}
+  .topright{position:fixed;top:10px;right:14px;z-index:6;flex-direction:column;align-items:flex-end;gap:8px}
+  .storebtn{display:flex;flex-direction:column;align-items:center;gap:1px;background:#16161b;border:3px solid #111;border-radius:14px;padding:5px 8px 4px;box-shadow:0 4px 0 #111;cursor:pointer;color:var(--gold);font:inherit;font-size:11px;letter-spacing:1px}
+  .storebtn:active{transform:translateY(3px);box-shadow:0 1px 0 #111}
+  .profbtn{position:fixed;top:10px;left:14px;z-index:6;display:none;align-items:center;gap:8px;background:#16161b;border:3px solid #111;border-radius:40px;padding:3px 16px 3px 3px;box-shadow:0 4px 0 #111;cursor:pointer;color:#fff;font:inherit;text-align:left}
+  .profbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #111}
+  .profbtn canvas{width:54px;height:54px}
+  .profbtn b{display:block;font-size:14px;letter-spacing:1px;font-weight:normal}
+  .profbtn i{display:block;font-style:normal;font-size:10px;color:var(--gold);letter-spacing:1px}
+  #profile .panel{width:min(1000px,96vw);height:min(560px,94vh);padding:12px 16px;display:flex;flex-direction:column;box-sizing:border-box}
+  #pfBig{flex:0 0 auto !important;width:min(170px,34vh) !important;height:auto;aspect-ratio:1;min-height:0 !important;background:none !important;align-self:center}
+  .pfname{display:flex;gap:6px;align-items:center;justify-content:center;margin:4px 0}
+  .pfname input{font-size:15px;width:150px;padding:5px 8px;letter-spacing:1px;border-width:2px}
+  .pfname .btn.small{margin:0;padding:6px 10px;font-size:12px}
+  #pfGrid{grid-template-columns:repeat(auto-fill,minmax(86px,1fr));overflow-x:hidden}
+  .pfcard{padding-top:20px !important}
+  .pfcard canvas{width:100%;max-width:84px;aspect-ratio:1}
+  .pfcard.locked canvas{filter:brightness(.55) saturate(.6)}
+  .pfcard .tag{left:4px;right:4px;justify-content:center;font-size:10px;background:#000c}
+  .pfcard .nm{font-size:10px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .pfcard.legend{border-color:#b06aff;background:linear-gradient(#2a1a3a,#18181e)}
+  .pfcard.legend.sel{border-color:var(--gold)}
+  .legendt{color:#d8a0ff;font-size:11px;letter-spacing:1px}
+  .pfsec{grid-column:1/-1;text-align:left;font-size:13px;letter-spacing:1px;color:var(--gold);padding:6px 4px 0;border-bottom:2px solid var(--line)}
+  .pfsec small{font-family:Arial,sans-serif;font-weight:bold;color:#999;font-size:11px;letter-spacing:0;margin-left:6px}
+  .vsav{width:clamp(110px,42vh,240px);height:clamp(110px,42vh,240px);filter:drop-shadow(0 10px 18px #000c)}
+  .vsp .pn{font-size:clamp(18px,5.4vh,30px);letter-spacing:1px;max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vsp.spin .vsav{filter:drop-shadow(0 0 16px #ffd84a) brightness(1.08)}
+  .vsp.spin .pn{color:#ffd84a;opacity:.85}
+  .vsp.lock .vsav{animation:avlock .5s cubic-bezier(.3,1.7,.5,1)}
+  .vsp.lock .pn{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes avlock{0%{transform:scale(1.35);filter:drop-shadow(0 0 30px #fff) brightness(1.8)}100%{transform:scale(1)}}
+  .resav{display:block;width:72px;height:72px;margin:-30px auto 2px}
+  .onwrap .arhead .btn.small{margin:0;font-size:16px;padding:8px 18px}
+  .onbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;padding:0 3vw 2vh;min-height:0;overflow:auto}
+  .oncols{display:flex;gap:3vw;align-items:stretch;justify-content:center}
+  .oncard{background:#000a;border:3px solid #ffd84a55;border-radius:18px;padding:2.2vh 2.4vw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;min-width:min(340px,38vw);box-shadow:0 10px 30px #0008}
+  .oncard h3{margin:0;font-size:clamp(15px,4vh,22px);color:#ffd84a;letter-spacing:1px;text-shadow:2px 2px 0 #111}
+  .onlbl{font-family:Arial,sans-serif;font-weight:bold;color:#ddd;font-size:clamp(11px,2.6vh,14px)}
+  .oncard .btn{margin:0 auto}.oncard .btn.red,.oncard .btn.blue{width:min(280px,30vw)}
+  .oncard .row .btn.small{margin:2px}
+  #online input{width:min(200px,24vw);font-size:clamp(18px,5vh,26px)}
+  @media (max-height:460px){.oncard{padding:10px 14px;gap:6px}.oncard .btn{padding:7px 10px;font-size:15px}.oncard .row .btn.small{padding:5px 10px;font-size:12px}}
+  .cornerback{position:absolute;left:12px;top:10px;margin:0 !important;padding:4px 18px 8px !important;font-size:30px !important;line-height:1}
+  @media (max-height:460px){#pfBig{width:min(120px,30vh) !important}.pfname input{width:110px;font-size:13px}.profbtn canvas{width:44px;height:44px}}
+  .tabs{display:flex;gap:4px}
+  .tabs button{font:inherit;font-size:12px;padding:6px 9px;border-radius:9px;border:2px solid #111;background:#2a2a32;color:#ccc;cursor:pointer;letter-spacing:.5px}
+  .tabs button.on{background:var(--gold);color:#111}
+  .swatches{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .swatches div{width:34px;height:34px;border-radius:50%;border:3px solid #111;box-shadow:0 0 0 2px #444;cursor:pointer;position:relative}
+  .swatches div.on{box-shadow:0 0 0 3px var(--gold)}
+  .swatches div.lock::after{content:"";position:absolute;inset:9px;border-radius:3px;background:rgba(0,0,0,.55)}
+  .stars{color:#ffd84a;letter-spacing:2px}.stars i{color:#555;font-style:normal}
+  #roundsRow .btn.on{background:var(--gold)}
+  .arwrap,.vswrap{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 45%,#6a1a1e 0%,#2a080c 62%,#0c0304 100%);overflow:hidden}
+  .arhead{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+  .arhead h2{font-size:clamp(18px,5vh,30px)}
+  .arbody{flex:1;display:flex;align-items:center;min-height:0}
+  .arr{font:inherit;font-size:40px;line-height:1;width:44px;height:70px;border-radius:12px;border:3px solid #111;background:#ffffff1a;color:#fff;cursor:pointer;flex:0 0 auto;margin:0 6px;z-index:2}
+  .carousel{flex:1;height:100%;display:flex;align-items:center;gap:2.2vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 calc(50% - 21vw);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .carousel::-webkit-scrollbar{display:none}
+  .acard{flex:0 0 42vw;height:min(64vh,26vw);position:relative;border-radius:20px;overflow:hidden;scroll-snap-align:center;cursor:pointer;border:4px solid #ffd84a;box-shadow:0 10px 30px #000a,0 0 0 3px #111 inset;transition:transform .12s,opacity .12s;background:#111}
+  .acard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ashade{position:absolute;inset:0;background:linear-gradient(180deg,#0007 0%,#0000 35%,#0000 55%,#000c 100%)}
+  .anum{position:absolute;top:8px;left:12px;font-size:11px;color:#fff;opacity:.85;letter-spacing:1px}
+  .aname{position:absolute;top:12%;left:0;right:0;text-align:center;display:flex;flex-direction:column;align-items:center}
+  .aname span,.vsarena span{font-size:clamp(22px,7vh,46px);color:#ffd84a;letter-spacing:2px;-webkit-text-stroke:2px #3a1a00;text-shadow:0 4px 0 #3a1a00,0 0 18px #ffb02a88}
+  .aname small,.vsarena small{margin-top:2px;font-size:clamp(10px,2.6vh,15px);background:linear-gradient(#27a35a,#13703a);color:#fff;padding:3px 14px;border-radius:8px;border:2px solid #0a3a1c;letter-spacing:2px}
+  .acpu{position:absolute;top:8px;right:10px;font-size:10px;background:#000a;color:#ffcf6a;padding:3px 8px;border-radius:8px}
+  .apot{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:10px}
+  .apot div{background:#000b;border:2px solid #ffffff40;border-radius:12px;padding:5px 12px;font-size:12px;display:flex;align-items:center;gap:5px;color:#ddd}
+  .apot b{font-size:18px;color:#fff}.apot .win{border-color:#ffd84a;color:#ffd84a}.apot .win b{color:#ffd84a}
+  .apot .coin,.alock .coin,.bal .coin,.potv .coin{width:16px;height:16px}
+  .acard.locked img{filter:grayscale(.8) brightness(.45)}
+  .alock{position:absolute;inset:auto 0 46% 0;text-align:center;font-size:15px;color:#ff8a7a;text-shadow:0 2px 0 #000}
+  .dots{display:flex;justify-content:center;gap:7px;padding:6px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:#ffffff40;cursor:pointer}.dots i.on{background:#ffd84a;transform:scale(1.25)}
+  .arfoot{text-align:center;font-family:Arial,sans-serif;font-weight:bold;font-size:12px;color:#ccc;padding:0 10px 8px}
+  .vsbg{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(7px) brightness(.32) saturate(1.2)}
+  .vsarena{position:relative;margin-top:2.5vh;display:flex;flex-direction:column;align-items:center}
+  .vsrow{position:relative;flex:1;display:flex;align-items:center;justify-content:space-around;min-height:0}
+  .vsp{width:28vw;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .pframe{width:min(30vh,22vw);height:min(30vh,22vw);border-radius:18px;border:5px solid #ffd84a;background:radial-gradient(#4a4a58,#1a1a20);box-shadow:0 0 0 3px #111,0 10px 24px #000a;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+  .pframe img{width:92%;height:92%;object-fit:contain}
+  .vsp.right .pframe{border-color:#ff6a5a}
+  .pn{font-size:clamp(15px,4vh,22px);text-shadow:2px 2px 0 #111}.pf{font-family:Arial,sans-serif;font-weight:bold;font-size:12px;color:#bbb;letter-spacing:1px}
+  .bal{display:flex;align-items:center;gap:6px;background:#000b;border:2px solid #ffd84a80;border-radius:12px;padding:4px 14px;font-size:18px;color:#ffd84a}
+  .vsmid{display:flex;flex-direction:column;align-items:center;gap:1vh}
+  .vstxt{font-size:clamp(44px,15vh,96px);font-style:italic;color:#ff3a3a;-webkit-text-stroke:3px #ffd84a;text-shadow:0 6px 0 #3a0000,0 0 30px #ff3a3a88}
+  .potbox{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .pile{position:relative;width:70px;height:46px}
+  .pile .coin{position:absolute;width:34px;height:34px;border-width:3px}
+  .pile .coin:nth-child(1){left:0;top:12px}.pile .coin:nth-child(2){left:18px;top:14px}.pile .coin:nth-child(3){left:36px;top:12px}.pile .coin:nth-child(4){left:9px;top:0}.pile .coin:nth-child(5){left:27px;top:-2px}
+  .potv{display:flex;align-items:center;gap:6px;background:#000c;border:3px solid #ffd84a;border-radius:14px;padding:5px 18px;font-size:clamp(20px,6vh,30px);color:#fff}
+  .potbox.pulse{animation:pulse .5s ease-out}
+  @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .vsbot{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;padding:0 0 3vh;min-height:64px}
+  .vsgo{width:auto;padding:12px 34px;font-size:clamp(18px,5vh,26px);margin:0}
+  .vsgo.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+  .vswrap.in .left{animation:inL .55s cubic-bezier(.2,1.2,.4,1)}.vswrap.in .right{animation:inR .55s cubic-bezier(.2,1.2,.4,1)}
+  .vswrap.in .vsarena{animation:inT .5s ease-out}.vswrap.in .vstxt{animation:pop .5s .25s both cubic-bezier(.3,1.6,.5,1)}
+  @keyframes inL{0%{transform:translateX(-60vw)}100%{transform:none}}@keyframes inR{0%{transform:translateX(60vw)}100%{transform:none}}@keyframes inT{0%{transform:translateY(-30vh)}100%{transform:none}}
+  .flycoin{position:fixed;width:22px;height:22px;z-index:60;pointer-events:none;box-shadow:0 2px 6px #0008}
+  .setrow{display:flex;align-items:center;gap:12px;margin:14px 4px;font-size:15px}
+  .setrow b{width:150px;text-align:left}
+  .setrow input[type=range]{flex:1;width:auto;padding:0;border:0;height:28px;accent-color:#ffd84a;letter-spacing:0}
+  .setrow span{width:46px;text-align:right;color:var(--gold)}
+  .tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
+  .tcard{padding:10px 4px;justify-content:center;gap:4px}
+  .tcard .tn{font-size:12px;text-align:center}
+  .tcard .pot{font-size:20px;color:var(--gold);display:flex;align-items:center;gap:5px}
+  .tcard.locked{opacity:.45}
+  @media (max-height:460px){.tcard{padding:6px 3px}.tcard .pot{font-size:16px}.tcard .tn{font-size:10.5px}}
+  /* fighter select */
+  #select .panel,#weapons .panel{width:min(1000px,96vw);height:min(560px,94vh);padding:12px 16px;display:flex;flex-direction:column;box-sizing:border-box}
+  .sel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .sel-body{display:flex;gap:14px;flex:1;min-height:0}
+  .sel-left{width:40%;display:flex;flex-direction:column;background:#101014;border:2px solid var(--line);border-radius:14px;padding:8px;box-sizing:border-box;min-height:0}
+  .sel-left canvas{width:100%;flex:1;min-height:0;border-radius:10px;background:linear-gradient(#55555b,#3e3e43 70%,#2e2e32)}
+  .sel-name{font-size:22px;margin:6px 0 2px;text-shadow:2px 2px 0 #111}
+  .stat{display:flex;align-items:center;gap:6px;font-size:11px;font-family:Arial,sans-serif;font-weight:bold;color:#bbb;margin:2px 0}
+  .stat b{width:56px;text-align:left}.bar{flex:1;height:7px;background:#2a2a30;border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb52e,var(--gold))}
+  .power{font-family:Arial,sans-serif;font-size:12px;color:#ddd;text-align:left;margin:4px 0;line-height:1.35}
+  .power b{color:#ffcf6a;font-family:"Arial Black",sans-serif}
+  .wslot{display:flex;align-items:center;gap:8px;background:#1a1a20;border:2px solid var(--line);border-radius:10px;padding:4px 8px;margin-top:4px;text-align:left}
+  .wslot img{width:36px;height:36px;object-fit:contain}
+  .wslot span{flex:1;font-size:13px}
+  .grid{display:grid;gap:8px;overflow:auto;align-content:start;flex:1;padding:2px}
+  #chGrid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));overflow-x:hidden}
+  #chGrid .card{border-bottom-color:var(--tc,#2a2a32);padding-top:22px}
+  #chGrid .tag{left:4px;right:4px;justify-content:center;font-size:10.5px;background:#000c}
+  #intro{position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;transition:opacity .6s}
+  #intro img{width:100%;height:100%;object-fit:contain;background:#000}
+  #intro.out{opacity:0;pointer-events:none}
+  #chGrid .card .nm{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tier{font-size:12px;letter-spacing:1px;vertical-align:3px}
+  .lv{font-family:"Arial Black",sans-serif;font-size:10px;color:#111;background:#ffcf6a;border-radius:6px;padding:1px 5px}
+  .fin{font-family:"Arial Black",sans-serif;font-size:11px;color:#ff5a5a}
+  .namebox{display:flex;align-items:center;gap:6px;font-size:12px;color:#bbb}
+  .namebox input{font-size:15px;width:150px;padding:4px 8px;letter-spacing:1px;border-width:2px}
+  .sel-left canvas{min-height:90px}
+  @media (max-height:460px){
+    .sel-left{width:44%;overflow-y:auto}
+    .sel-left canvas{min-height:76px}
+    .sel-name{font-size:16px;margin:2px 0 0}
+    .stat{margin:0;font-size:9.5px}.stat b{width:48px}.bar{height:5px}
+    .power{font-size:10.5px;line-height:1.22;margin:2px 0}
+    .wslot{padding:2px 6px;margin-top:2px}.wslot img{width:28px;height:28px}.wslot span{font-size:11px}
+    .wslot .btn.small{padding:4px 10px;font-size:12px}
+    .sel-head h2{font-size:18px}.namebox input{width:120px;font-size:13px}
+  }
+  .card{position:relative;background:#18181e;border:3px solid #2a2a32;border-radius:12px;padding:6px 4px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+  .card.sel{border-color:var(--gold);background:#24221a;box-shadow:0 0 0 2px #000,0 0 14px rgba(255,216,74,.35)}
+  .card img{height:clamp(44px,11vh,78px);object-fit:contain;filter:drop-shadow(0 3px 0 rgba(0,0,0,.4))}
+  .card .nm{font-size:12px;margin-top:3px;white-space:nowrap}
+  .card.locked img{filter:brightness(.35) grayscale(.6)}
+  .tag{position:absolute;z-index:2;top:4px;right:5px;font-size:10px;padding:2px 6px;border-radius:8px;background:#000a;color:var(--gold);font-family:Arial,sans-serif;font-weight:bold;display:flex;gap:3px;align-items:center}
+  .tag .coin{width:10px;height:10px;border-width:1px}
+  .tag.ok{color:#8fe28f}
+  .sel-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+  #wGrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));overflow-x:hidden}
+  .grid .card{min-width:0}
+  #wGrid .card img{height:clamp(40px,9vh,64px)}
+  #wGrid .card .nm{font-size:10.5px}
+  .cls{font-family:Arial,sans-serif;font-size:9px;color:#9aa;font-weight:bold;text-transform:uppercase;letter-spacing:1px}
+  .wdetail{display:flex;align-items:center;gap:12px;background:#101014;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin-top:8px;min-height:62px}
+  .wdetail img{width:56px;height:56px;object-fit:contain}
+  .wdetail .info{flex:1;text-align:left}
+  .wdetail .stats{display:flex;gap:12px;flex-wrap:wrap}
+  .wdetail .stats .stat{min-width:140px}
+  #result h2{font-size:clamp(30px,8vh,56px);margin:0 0 6px}
+  .reward{font-size:24px;color:var(--gold);margin:6px 0;display:flex;gap:8px;align-items:center;justify-content:center}
+  .toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#111e;border:2px solid var(--gold);color:var(--gold);padding:8px 16px;border-radius:12px;z-index:20;font-size:15px;display:none}
+</style>
+</head>
+<body>
+<div id="intro"><img id="introImg" alt=""></div>
+<script>
+(function () { // SP Films logo intro (animated image, no video player): plays once at start-up, then fades into the game
+  var el = document.getElementById('intro'), im = document.getElementById('introImg'), done = false;
+  function end() { if (done) return; done = true; window.INTRO_DONE = true; window.dispatchEvent(new Event('introdone')); el.classList.add('out'); setTimeout(function () { el.remove(); }, 700); }
+  im.onload = function () { setTimeout(end, 5100); };
+  im.onerror = end;
+  im.src = 'intro.webp';
+  setTimeout(end, 8000);
+})();
+</script>
+<canvas id="game"></canvas>
+<div class="topright" id="topRight" style="display:none">
+  <div class="coins" id="topCoins"><span class="coin"></span><span id="coinVal">0</span></div>
+  <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M7 19h34v23H7z" fill="#f4efe2" stroke="#111" stroke-width="3"/><path d="M4 7h40l3 12H1z" fill="#e15b55" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M12 7l-3 12M20 7l-1 12M28 7l1 12M36 7l3 12" stroke="#fff" stroke-width="3.5"/><rect x="19" y="27" width="10" height="15" fill="#2d55a8" stroke="#111" stroke-width="2.5"/><rect x="10" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><rect x="32" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><circle cx="26.5" cy="35" r="1.4" fill="#ffd84a"/></svg><span>STORE</span></button>
+</div>
+<button class="profbtn" id="profBtn" data-act="profile" aria-label="Profile"><canvas width="128" height="128" data-av="" data-fr=""></canvas><span><b id="profNm">PLAYER</b><i>PROFILE</i></span></button>
+<div class="toast" id="toast"></div>
+
+<div id="menu" class="ov show"><div class="panel">
+  <h1>IDI<span>KKALAM</span></h1>
+  <div class="sub">STREET BRAWLER FIGHTING</div>
+  <button class="btn red" data-act="cpu">VS CPU</button>
+  <button class="btn blue" data-act="online">ONLINE 2 PLAYERS</button>
+  <div class="row"><button class="btn small" data-act="help">HOW TO PLAY</button><button class="btn small" data-act="settings">&#9881; SETTINGS</button></div>
+</div></div>
+
+<div id="select" class="ov"><div class="panel">
+  <div class="sel-head"><h2 id="selTitle">CHOOSE YOUR FIGHTER</h2><div class="tabs" id="storeTabs"><button data-tab="fighters">FIGHTERS</button><button data-tab="weapons">WEAPONS</button><button data-tab="power">POWER</button><button data-tab="style">STYLE</button></div><div class="namebox" id="nameBox">YOUR NAME <input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="sel-body">
+    <div class="sel-left">
+      <canvas id="prev" width="400" height="300"></canvas>
+      <div class="sel-name" id="selName">BRAWLER</div>
+      <div id="selStats"></div>
+      <div class="power" id="selPower"></div>
+      <div class="swatches" id="selStyle"></div>
+      <div class="wslot" id="selWeapon"><img alt=""><span>FISTS</span><button class="btn small blue" data-act="pickweapon">CHANGE</button></div>
+    </div>
+    <div class="grid" id="chGrid"></div>
+  </div>
+  <div class="sel-foot">
+    <button class="btn small" data-act="selback">BACK</button>
+    <div class="msg" id="selMsg"></div>
+    <button class="btn small red" id="selGo" data-act="selgo">SELECT</button>
+  </div>
+</div></div>
+
+<div id="weapons" class="ov"><div class="panel">
+  <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="grid" id="wGrid"></div>
+  <div class="wdetail" id="wDetail"></div>
+  <div class="sel-foot"><button class="btn small" data-act="wback">BACK</button><div class="msg" id="wMsg"></div><button class="btn small red" id="wGo" data-act="wgo">EQUIP</button></div>
+</div></div>
+
+<div id="arenas" class="ov"><div class="arwrap">
+  <div class="arhead"><button class="btn small" data-act="tback">BACK</button><h2 id="tTitle">CHOOSE ARENA</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="arbody"><button class="arr" data-act="arL">&#8249;</button><div class="carousel" id="tGrid"></div><button class="arr" data-act="arR">&#8250;</button></div>
+  <div class="dots" id="arDots"></div>
+  <div class="arfoot">Swipe to pick an arena. Each fighter puts in half the pot &middot; the winner takes it all.</div>
+</div></div>
+
+<div id="vs" class="ov"><div class="vswrap">
+  <img class="vsbg" id="vsBg" alt="">
+  <div class="vsarena" id="vsArena"></div>
+  <div class="vsrow">
+    <div class="vsp left" id="vsMe"><canvas class="vsav" width="256" height="256" data-av="" data-fr=""></canvas><div class="pn"></div><div class="bal"><span class="coin"></span><b>0</b></div></div>
+    <div class="vsmid"><div class="vstxt">VS</div><div class="potbox" id="vsPotBox"><div class="pile"><span class="coin"></span><span class="coin"></span><span class="coin"></span><span class="coin"></span><span class="coin"></span></div><div class="potv"><span class="coin"></span><b id="vsPot">0</b></div></div></div>
+    <div class="vsp right" id="vsOpp"><canvas class="vsav" width="256" height="256" data-av="" data-fr=""></canvas><div class="pn"></div><div class="bal"><span class="coin"></span><b>0</b></div></div>
+  </div>
+  <div class="vsbot"><button class="btn small" id="vsBack" data-act="vsback">BACK</button><button class="btn red vsgo" id="vsGo" data-act="vsgo">START FIGHTING</button><div class="msg" id="vsMsg"></div></div>
+</div></div>
+  <div class="msg" style="margin:0 0 8px">You and your opponent each put in half the pot. The winner takes the whole pot, the loser loses their stake.</div>
+  <div class="tgrid" id="tGrid"></div>
+  <button class="btn small" data-act="tback">BACK</button>
+</div></div>
+
+<div id="online" class="ov"><div class="arwrap onwrap">
+  <div class="arhead"><button class="btn small" data-act="netback">&#8249; BACK</button><h2>ONLINE FIGHT</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="onbody">
+    <div id="onChoose">
+      <div class="oncols">
+        <div class="oncard">
+          <h3>CREATE A ROOM</h3>
+          <div class="onlbl">Match length</div>
+          <div class="row" id="roundsRow"><button class="btn small" data-rounds="1">BEST OF 1</button><button class="btn small" data-rounds="3">BEST OF 3</button><button class="btn small" data-rounds="5">BEST OF 5</button></div>
+          <div class="onlbl" id="onTable"></div>
+          <button class="btn small gold" data-act="pickTable">CHANGE TABLE</button>
+          <button class="btn red" data-act="host">CREATE ROOM</button>
+        </div>
+        <div class="oncard">
+          <h3>JOIN A FRIEND</h3>
+          <div class="onlbl">Type the room code your friend sees</div>
+          <input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off">
+          <button class="btn blue" data-act="join">JOIN ROOM</button>
+        </div>
+      </div>
+    </div>
+    <div id="onWait" style="display:none"><div class="oncard">
+      <h3>ROOM READY</h3>
+      <div class="onlbl">Tell your friend this room code:</div>
+      <div class="code" id="roomCode">-----</div>
+    </div></div>
+    <div class="msg" id="netMsg"></div>
+  </div>
+</div></div>
+
+<div id="profile" class="ov"><div class="panel">
+  <div class="sel-head"><h2>PROFILE</h2><div class="tabs" id="pfTabs"><button data-pt="avatars">AVATARS</button><button data-pt="frames">FRAMES</button></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="sel-body">
+    <div class="sel-left">
+      <canvas id="pfBig" width="256" height="256" data-av="" data-fr=""></canvas>
+      <div class="sel-name" id="pfName">PLAYER</div>
+      <div class="pfname"><input id="pfNameIn" maxlength="12" autocomplete="off" spellcheck="false"><button class="btn small gold" id="pfRename" data-act="pfrename">SAVE</button></div>
+      <div class="msg" id="pfNameMsg" style="font-size:11.5px;margin:2px 0"></div>
+      <div class="power" id="pfInfo"></div>
+    </div>
+    <div class="grid" id="pfGrid"></div>
+  </div>
+  <div class="sel-foot">
+    <button class="btn small" data-act="pfback">BACK</button>
+    <div class="msg" id="pfMsg"></div>
+    <button class="btn small red" id="pfGo" data-act="pfgo">EQUIP</button>
+  </div>
+</div></div>
+
+<div id="settings" class="ov"><div class="panel" style="min-width:min(460px,90vw)">
+  <h1>SET<span>TINGS</span></h1>
+  <div class="setrow"><b>MUSIC</b><input type="range" id="volMusic" min="0" max="100" step="5"><span id="volMusicV">40%</span></div>
+  <div class="setrow"><b>SOUND EFFECTS</b><input type="range" id="volSfx" min="0" max="100" step="5"><span id="volSfxV">80%</span></div>
+  <div class="msg">Home screen: dance track · Fights: phonk tracks. All music is original, made for Idikkalam.</div>
+  <button class="btn small" data-act="setback">BACK</button>
+</div></div>
+
+<div id="help" class="ov"><div class="panel" style="max-width:680px">
+  <h1>HOW TO <span>PLAY</span></h1>
+  <div class="help">
+    <b>Joystick (left side):</b> move. Push <b>up</b> to jump, <b>down</b> to crouch.<br><b>BLOCK</b>: hold the block button (or hold away from the enemy). Down + block guards against low attacks, standing block stops overheads.<br>
+    <b>Double-tap</b> forward to dash, back to dodge.<br>
+    <b>WEAPON / PUNCH</b>: tap repeatedly for combos. <b>Forward +</b> it = lunge attack, <b>Down +</b> it = low attack, in the air = air attack.<br>
+    <b>KICK</b> x2 = kick combo. <b>Back + KICK</b> = high kick. <b>Down + KICK</b> = sweep.<br>
+    <b>Forward + KICK</b> up close = <b>grab &amp; throw</b> (flips the enemy over your head and slams them behind you). While knocked down, <b>hold back</b> to roll away when you get up.<br>
+    <b>POWER</b>: fill the yellow bar by fighting, then unleash your fighter's unique power - every fighter has their own, performed with the weapon they hold.<br><b>EXECUTIONS</b>: win the deciding round and your opponent is left dazed. Tap <b>POWER</b> (it flashes red) to perform your fighter's brutal finisher. All 59 fighters have their own completely different finisher.<br>
+    Guns, bows and bombs fire projectiles and need a moment to reload (watch the ring on the button).<br>
+    Shields reduce damage taken and stop chip damage while blocking.<br><br>
+    <b>Betting:</b> every match is played for a pot at one of 10 tables, from 500 up to 15,000 coins. You and your opponent each stake half the pot; the winner takes all of it, the loser loses their stake. Higher tables bring tougher CPU fighters. Quitting a match loses your stake. If you ever run out, you get 250 coins to keep fighting.<br>
+    <b>Coins:</b> Spend them in the <b>STORE</b> (the shop icon under your coins): unlock fighters and weapons, buy <b>power upgrades</b> (up to 3 stars: each makes a fighter's power 10% stronger and fills the power bar 10% faster) and new <b>outfit colours</b> for every fighter. There are 59 fighters in six ranks, from Rookie to Legend: the stronger the fighter, the more they cost. A new fighter comes with their signature weapon. Any fighter can equip any weapon you own.<br>Every match is fought on a different stage.<br>
+    <b>Online:</b> type your name, pick your fighter, then one player creates a room (and picks best of 1, 3 or 5 rounds) and the other types the code.<br>
+    <b>Keyboard:</b> WASD move, J punch, K kick, L power, H block
+  </div>
+  <button class="btn small" data-act="back">BACK</button>
+</div></div>
+
+<div id="pause" class="ov"><div class="panel">
+  <h1>PAUSED</h1>
+  <div class="msg">Quitting now loses your stake.</div>
+  <button class="btn red" data-act="resume">RESUME</button>
+  <button class="btn" data-act="settings">SETTINGS</button>
+  <button class="btn" data-act="quit">QUIT TO MENU</button>
+</div></div>
+
+<div id="result" class="ov"><div class="panel" style="position:relative;padding-top:52px">
+  <button class="btn small" data-act="resback" style="position:absolute;left:12px;top:12px;width:auto;margin:0;padding:6px 14px">&#8249; BACK</button>
+  <canvas class="resav" id="resAv" width="128" height="128" data-av="" data-fr=""></canvas>
+  <h2 id="resText">YOU WIN</h2>
+  <div class="reward" id="resReward"></div>
+  <div class="msg" id="resMsg"></div>
+  <button class="btn red" id="btnRematch" data-act="rematch">REMATCH</button>
+  <button class="btn" data-act="quit">MENU</button>
+</div></div>
+
+<script src="peerjs.min.js"></script>
+<script src="sprites.js"></script>
+<script src="stages.js"></script>
+<script src="data.js"></script>
+<script src="looks.js"></script>
+<script src="avatars.js"></script>
+<script src="avatars_static.js"></script>
+<script src="game.js"></script>
+<div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
+<style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
+@media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
+try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}</script>
+</body>
+</html>
