@@ -17,6 +17,11 @@
   // on a phone, the first tap anywhere switches to full screen by itself
   if (canFS && matchMedia('(pointer:coarse)').matches) { const once = () => { window.removeEventListener('pointerup', once, true); goFS(); }; window.addEventListener('pointerup', once, true); }
   upd();
+  // Android Chrome: offer "Install app" (opens full screen from its own icon, no browser bar at all)
+  let instEv = null; const ib = document.getElementById('instBtn');
+  window.addEventListener('beforeinstallprompt', e => { if (app || standalone) return; e.preventDefault(); instEv = e; if (ib) ib.style.display = ''; });
+  window.addEventListener('appinstalled', () => { instEv = null; if (ib) ib.style.display = 'none'; });
+  document.addEventListener('click', e => { if (!e.target.closest('[data-act="install"]') || !instEv) return; instEv.prompt(); instEv.userChoice.finally(() => { instEv = null; if (ib) ib.style.display = 'none'; }); });
   // iPhone / iPad in Safari: only Add to Home Screen gives full screen
   function iosHelp(big) {
     const old = document.getElementById('a2hs'); if (old) old.remove();

@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v4.9 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.1 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -4715,6 +4715,7 @@ function frame(now) {
   render();
   previewTick();
 }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.1' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();

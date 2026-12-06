@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
+(function () { var V = 'd94d8aee98'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+  if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
+  var p = [], go = function () { location.reload(); };
+  if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+  if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+  Promise.all(p).then(go, go); }).catch(function () {}); } catch (e) {} })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Idikkalam</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -92,6 +99,7 @@
   #online input{width:min(200px,24vw);font-size:clamp(18px,5vh,26px)}
   @media (max-height:460px){.oncard{padding:10px 14px;gap:6px}.oncard .btn{padding:7px 10px;font-size:15px}.oncard .row .btn.small{padding:5px 10px;font-size:12px}}
   #a2hs{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#16161be8;border:2px solid #ffd84a;border-radius:14px;padding:8px 38px 8px 14px;font:13px Arial,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 6px 20px #000a}
+  .vertag{font-family:Arial,sans-serif;font-weight:bold;font-size:10px;color:#777;letter-spacing:1px;margin-top:6px}
   #a2hsBig{position:fixed;inset:0;z-index:90;background:#000c;display:flex;align-items:center;justify-content:center}
   #a2hsBig>div{background:#16161b;border:3px solid #ffd84a;border-radius:18px;padding:16px 22px;max-width:min(520px,90vw);font:15px/1.5 Arial,sans-serif;color:#eee;text-align:left}
   #a2hsBig h3{margin:0 0 6px;font:18px "Arial Black",Arial;color:#ffd84a}#a2hsBig b{color:#ffd84a}#a2hsBig ol{margin:6px 0;padding-left:22px}#a2hsBig .btn{margin:6px 0 0}
@@ -295,7 +303,8 @@
   <div class="sub">STREET BRAWLER FIGHTING</div>
   <button class="btn red" data-act="cpu">VS CPU</button>
   <button class="btn blue" data-act="online">ONLINE 2 PLAYERS</button>
-  <div class="row"><button class="btn small" data-act="help">HOW TO PLAY</button><button class="btn small" data-act="settings">&#9881; SETTINGS</button><button class="btn small gold" id="fsBtn" data-act="fullscreen" style="display:none">&#x26F6; FULL SCREEN</button></div>
+  <div class="row"><button class="btn small" data-act="help">HOW TO PLAY</button><button class="btn small" data-act="settings">&#9881; SETTINGS</button><button class="btn small gold" id="fsBtn" data-act="fullscreen" style="display:none">&#x26F6; FULL SCREEN</button><button class="btn small blue" id="instBtn" data-act="install" style="display:none">&#x2B07; INSTALL APP</button></div>
+  <div class="vertag" id="verTag"></div>
 </div></div>
 
 <div id="select" class="ov"><div class="panel">
@@ -450,15 +459,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js"></script>
-<script src="sprites.js"></script>
-<script src="stages.js"></script>
-<script src="data.js"></script>
-<script src="looks.js"></script>
-<script src="avatars.js"></script>
-<script src="avatars_static.js"></script>
-<script src="game.js"></script>
-<script src="fullscreen.js"></script>
+<script src="peerjs.min.js?v=d94d8aee98"></script>
+<script src="sprites.js?v=d94d8aee98"></script>
+<script src="stages.js?v=d94d8aee98"></script>
+<script src="data.js?v=d94d8aee98"></script>
+<script src="looks.js?v=d94d8aee98"></script>
+<script src="avatars.js?v=d94d8aee98"></script>
+<script src="avatars_static.js?v=d94d8aee98"></script>
+<script src="game.js?v=d94d8aee98"></script>
+<script src="fullscreen.js?v=d94d8aee98"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>

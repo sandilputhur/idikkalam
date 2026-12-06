@@ -1,9 +1,20 @@
-const CACHE = 'idikkalam-44375105df';
-const FILES = ["avatars.js", "avatars_static.js", "data.js", "fullscreen.js", "game.js", "index.html", "intro.webp", "looks.js", "manifest.webmanifest", "peerjs.min.js", "privacy.html", "sprites.js", "stages.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "img/brawler.png", "img/fist.png", "img/bg/01.jpg", "img/bg/02.jpg", "img/bg/03.jpg", "img/bg/04.jpg", "img/bg/05.jpg", "img/bg/06.jpg", "img/bg/07.jpg", "img/bg/08.jpg", "img/bg/09.jpg", "img/bg/10.jpg", "img/bg/11.jpg", "img/bg/12.jpg", "img/bg/13.jpg", "img/bg/14.jpg", "img/bg/15.jpg", "img/bg/16.jpg", "img/bg/17.jpg", "img/bg/18.jpg", "img/bg/19.jpg", "img/bg/20.jpg", "img/bg/21.jpg", "img/bg/22.jpg", "img/bg/23.jpg", "img/bg/24.jpg", "img/bg/25.jpg", "img/bg/26.jpg", "img/bg/27.jpg", "img/bg/28.jpg", "img/bg/29.jpg", "img/bg/30.jpg", "img/bg/31.jpg", "img/bg/32.jpg", "img/bg/33.jpg", "img/bg/34.jpg", "img/bg/35.jpg", "img/bg/36.jpg", "img/bg/37.jpg", "img/bg/38.jpg", "img/bg/39.jpg", "img/bg/40.jpg", "img/bg/41.jpg", "img/bg/42.jpg", "img/bg/43.jpg", "img/bg/44.jpg", "img/bg/45.jpg", "img/bg/46.jpg", "img/bg/47.jpg", "img/bg/48.jpg", "img/bg/49.jpg", "img/bg/50.jpg", "img/bg/51.jpg", "img/bg/52.jpg", "img/bg/53.jpg", "img/bg/54.jpg", "img/bg/55.jpg", "img/bg/56.jpg", "img/bg/57.jpg", "img/bg/58.jpg", "img/bg/59.jpg", "img/bg/60.jpg", "img/h/agent.png", "img/h/bandit.png", "img/h/bandit_hurt.png", "img/h/boxer.png", "img/h/boxer_hurt.png", "img/h/chef.png", "img/h/soldier.png", "img/h/warrior.png", "img/h/warrior_hurt.png", "img/h/wizard.png", "img/h/wizard_hat.png", "img/h/wizard_hurt.png", "img/h/woodsman.png", "img/h/woodsman_hurt.png", "img/w/00.png", "img/w/01.png", "img/w/02.png", "img/w/03.png", "img/w/04.png", "img/w/05.png", "img/w/06.png", "img/w/07.png", "img/w/08.png", "img/w/09.png", "img/w/10.png", "img/w/11.png", "img/w/12.png", "img/w/13.png", "img/w/14.png", "img/w/15.png", "img/w/16.png", "img/w/17.png", "img/w/18.png", "img/w/19.png", "img/w/20.png", "img/w/21.png", "img/w/22.png", "img/w/23.png", "img/w/24.png", "img/w/25.png", "img/w/26.png", "img/w/27.png", "img/w/28.png", "img/w/29.png", "img/w/30.png", "img/w/31.png", "img/w/32.png", "img/w/33.png", "img/w/34.png", "img/w/35.png", "img/w/36.png", "img/w/37.png", "img/w/38.png", "img/w/39.png", "img/w/40.png", "img/w/41.png", "img/w/42.png", "img/w/43.png", "img/w/44.png", "img/w/45.png", "img/w/46.png", "img/w/47.png", "img/w/48.png", "img/w/49.png", "music/fight1.mp3", "music/fight2.mp3", "music/fight3.mp3", "music/menu.mp3"];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./'].concat(FILES))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Idikkalam service worker: always the newest version when online, saved copy when offline.
+// When a new version is published it takes over at once and reloads open pages, so nobody stays on an old copy.
+const CACHE = 'idikkalam-d94d8aee98';
+self.addEventListener('install', e => { e.waitUntil((async () => {
+  if (self.registration.active) { const f = await caches.open('idikkalam-flags'); await f.put('updating', new Response('1')); }
+  await self.skipWaiting(); })()); });
+self.addEventListener('activate', e => { e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== CACHE && k !== 'idikkalam-flags') await caches.delete(k);
+  await self.clients.claim();
+  const f = await caches.open('idikkalam-flags'), up = await f.match('updating'); await f.delete('updating');
+  if (up) for (const c of await self.clients.matchAll({ type: 'window' })) { try { c.navigate(c.url); } catch (err) {} }
+})()); });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  // network first (always the newest version when online), saved copy when offline
-  e.respondWith(fetch(e.request).then(r => { if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const fresh = e.request.mode === 'navigate' || /\.(html|json|webmanifest)$|\/$/.test(u.pathname);
+  e.respondWith(fetch(fresh ? new Request(u.href, { cache: 'no-cache' }) : e.request)
+    .then(r => { if (r && r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; })
+    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
 });
