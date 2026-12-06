@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v5.1 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.2 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -70,8 +70,33 @@ function loadProf() {
   PROF.avs = PROF.avs || []; PROF.frs = PROF.frs || []; PROF.renames = PROF.renames || 0; if (typeof PROF.frame !== 'string') PROF.frame = '';
   if (typeof PROF.avatar !== 'string' || !PROF.avatar) PROF.avatar = 'c:' + CHARS[PROF.sel].id;
 }
-function saveProf() { try { localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (e) {} updCoins(); }
+// progress is kept in two places on the device: localStorage (main) + IndexedDB (backup). If the main copy is ever
+// wiped by the browser, the next start restores everything from the backup. The browser is also asked to keep the data.
+const FRESH = (() => { try { return !localStorage.getItem(PKEY); } catch (e) { return true; } })();
+let BACKUP_OK = !FRESH, BACKUP_T = 0;
+function idbDo(mode, fn) {
+  return new Promise((res, rej) => {
+    try {
+      const rq = indexedDB.open('idikkalam', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+      rq.onerror = () => rej(rq.error);
+      rq.onsuccess = () => { const db = rq.result, tx = db.transaction('kv', mode), r = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; };
+    } catch (e) { rej(e); }
+  });
+}
+function backupProf() { if (!BACKUP_OK) return; clearTimeout(BACKUP_T); BACKUP_T = setTimeout(() => { const j = JSON.stringify(PROF); idbDo('readwrite', st => st.put(j, 'profile')).catch(() => {}); }, 300); }
+function saveProf() { try { localStorage.setItem(PKEY, JSON.stringify(PROF)); } catch (e) {} backupProf(); updCoins(); }
 loadProf();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+if (FRESH) idbDo('readonly', st => st.get('profile')).then(j => {
+  let p = null; try { p = JSON.parse(j); } catch (e) {}
+  if (p && typeof p.coins === 'number' && !sessionStorage.getItem('kk_restored')) {   // main copy gone, backup found: bring it back
+    sessionStorage.setItem('kk_restored', '1'); localStorage.setItem(PKEY, j); location.reload(); return;
+  }
+  BACKUP_OK = true; backupProf();
+}).catch(() => { BACKUP_OK = true; });
+else backupProf();
 const owns = i => PROF.chars.includes(CHARS[i].id);
 const ownsW = i => i < 0 || PROF.weps.includes(i);
 const equipOf = i => { const e = PROF.equip[CHARS[i].id]; return e == null ? CHARS[i].sig : e; };
@@ -4715,7 +4740,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.1' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.2' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
