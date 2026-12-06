@@ -83,6 +83,8 @@
   .oncard .row .btn.small{margin:2px}
   #online input{width:min(200px,24vw);font-size:clamp(18px,5vh,26px)}
   @media (max-height:460px){.oncard{padding:10px 14px;gap:6px}.oncard .btn{padding:7px 10px;font-size:15px}.oncard .row .btn.small{padding:5px 10px;font-size:12px}}
+  #a2hs{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;background:#16161be8;border:2px solid #ffd84a;border-radius:14px;padding:8px 38px 8px 14px;font:13px Arial,sans-serif;color:#fff;white-space:nowrap;box-shadow:0 6px 20px #000a}
+  #a2hs b{color:#ffd84a}#a2hs button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
   .cornerback{position:absolute;left:12px;top:10px;margin:0 !important;padding:4px 18px 8px !important;font-size:30px !important;line-height:1}
   @media (max-height:460px){#pfBig{width:min(120px,30vh) !important}.pfname input{width:110px;font-size:13px}.profbtn canvas{width:44px;height:44px}}
   .tabs{display:flex;gap:4px}
@@ -242,7 +244,7 @@
   <div class="sub">STREET BRAWLER FIGHTING</div>
   <button class="btn red" data-act="cpu">VS CPU</button>
   <button class="btn blue" data-act="online">ONLINE 2 PLAYERS</button>
-  <div class="row"><button class="btn small" data-act="help">HOW TO PLAY</button><button class="btn small" data-act="settings">&#9881; SETTINGS</button></div>
+  <div class="row"><button class="btn small" data-act="help">HOW TO PLAY</button><button class="btn small" data-act="settings">&#9881; SETTINGS</button><button class="btn small gold" id="fsBtn" data-act="fullscreen" style="display:none">&#x26F6; FULL SCREEN</button></div>
 </div></div>
 
 <div id="select" class="ov"><div class="panel">
@@ -396,6 +398,7 @@
 <script src="avatars.js"></script>
 <script src="avatars_static.js"></script>
 <script src="game.js"></script>
+<script src="fullscreen.js"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
