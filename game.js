@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v5.8 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.9 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -1746,9 +1746,88 @@ function drawStage(sx, sy, C) {
     ctx.drawImage(stageBlurred(im), VW / 2 - off * z - W2 / 2 + sx * .5, FLOOR - H2 * fy + (C.h - 100) * C.z * .35 + sy * .5, W2, H2);
     return true;
   }
-  const z = 1.15 * (1 + (G.cam.z - 1) * .35), iw = im.naturalWidth, ih = im.naturalHeight, k = z * 1800 / iw;
-  ctx.drawImage(im, VW / 2 - G.cam.x * .3 * z - iw * k / 2 + sx * .5, FLOOR - ih * stFy() * k + sy * .5, iw * k, ih * k);
+  const S = stCur(), hz = S && S.hz || 0, fy = stFy(), z = 1.15 * (1 + (G.cam.z - 1) * .35), iw = im.naturalWidth, ih = im.naturalHeight;
+  // wide enough that the fastest-moving foreground strip never shows an edge
+  const camMax = Math.max(0, STAGE - VW / 2 / 1.12), k = Math.max(z * 1800, VW + camMax * 1.2 + 60) / iw, Wd = iw * k;
+  const top = FLOOR - ih * fy * k + sy * .5, x0 = VW / 2 - Wd / 2 + sx * .5, cx = G.cam.x, ph = .3 * z;
+  if (!hz || hz >= fy) { ctx.drawImage(im, x0 - cx * ph, top, Wd, ih * k); return true; }
+  // sky and buildings: far away, slow
+  const hy = ih * hz; ctx.drawImage(im, 0, 0, iw, hy, x0 - cx * ph, top, Wd, hy * k + 1);
+  // ground plane in thin strips: each slides by its depth, so the floor right under the fighters moves exactly with them
+  // (gentle: pictures have walls and props standing in the floor area, so a full ground-plane shear would bend them)
+  const N = 56, rows = ih - hy, pf = ph * 1.5;
+  for (let j = 0; j < N; j++) {
+    const a = hy + rows * j / N, b = hy + rows * (j + 1) / N, t = Math.min(1.1, ((a + b) / 2 / ih - hz) / (fy - hz));
+    ctx.drawImage(im, 0, a, iw, b - a, x0 - cx * (ph + (pf - ph) * t * t), top + a * k, Wd, (b - a) * k + 1);
+  }
   return true;
+}
+// ---------------------------------------------------------------- v5.9 live weather for each stage
+const WXS = { stage: -1, kind: '', P: [], F: [], t: 0, spr: {} };
+function wxSprite(col, soft) {
+  const id = col + soft; if (WXS.spr[id]) return WXS.spr[id];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, col); g.addColorStop(soft ? .2 : .35, col + (soft ? '99' : 'cc')); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return (WXS.spr[id] = c);
+}
+function wxInit(S) {
+  const kind = S.wx || '', R = Math.random, P = [], F = [];
+  const mk = (n, f, arr) => { for (let i = 0; i < n; i++) arr.push(f(i)); };
+  if (kind === 'rain') { mk(80, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .5, l: 14 + R() * 18 }), P); mk(18, () => ({ x: R() * VW, y: R() * VH, d: 1.1 + R() * .5, l: 30 + R() * 26 }), F); }
+  if (kind === 'embers') { mk(46, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .7, ph: R() * 7, s: 2 + R() * 3 }), P); mk(8, () => ({ x: R() * VW, y: R() * VH, d: 1.2 + R() * .6, ph: R() * 7, s: 5 + R() * 4 }), F); }
+  if (kind === 'snow') { mk(80, () => ({ x: R() * VW, y: R() * VH, d: .3 + R() * .7, ph: R() * 7, s: 1.5 + R() * 2.5 }), P); mk(10, () => ({ x: R() * VW, y: R() * VH, d: 1.3 + R() * .6, ph: R() * 7, s: 5 + R() * 4 }), F); }
+  if (kind === 'petals') { mk(28, () => ({ x: R() * VW, y: R() * VH, d: .5 + R() * .6, ph: R() * 7, r: R() * 7 }), P); mk(6, () => ({ x: R() * VW, y: R() * VH, d: 1.3 + R() * .5, ph: R() * 7, r: R() * 7 }), F); }
+  if (kind === 'fireflies') mk(30, () => ({ x: R() * VW, y: VH * (.35 + R() * .6), d: .5 + R() * .8, ph: R() * 7, vx: R() - .5, vy: R() - .5 }), P);
+  if (kind === 'dust') mk(40, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .8, ph: R() * 7 }), P);
+  if (kind === 'stars') mk(50, () => ({ x: R() * VW, y: R() * VH * .55, d: .2 + R() * .3, ph: R() * 7 }), P);
+  if (kind === 'mist' || kind === 'spray') { mk(6, i => ({ x: R() * VW * 1.4 - VW * .2, y: VH * (.52 + R() * .3), d: .4 + R() * .4, w: 380 + R() * 420, h: 90 + R() * 70 }), P); mk(3, () => ({ x: R() * VW * 1.4 - VW * .2, y: VH * (.86 + R() * .1), d: 1.2, w: 520 + R() * 380, h: 70 + R() * 40 }), F); }
+  if (kind === 'spray') mk(34, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .8, ph: R() * 7 }), P);
+  WXS.kind = kind; WXS.P = P; WXS.F = F;
+}
+function drawWeather(front) {
+  const S = stCur(); if (!S || !G) return;
+  if (WXS.stage !== G.stage) { WXS.stage = G.stage; wxInit(S); }
+  const now = performance.now(), lk = front ? 'lf' : 'lb', dt = clamp(((now - (WXS[lk] || now)) / 16.67) * (typeof TS === 'number' ? TS : 1), 0, 3);
+  WXS[lk] = now; if (!front) WXS.t += dt;
+  const t = WXS.t, kind = WXS.kind, L = front ? WXS.F : WXS.P, camx = G.cam.x * G.cam.z;
+  const wrap = (p, m) => { p.x = ((p.x % (VW + 2 * m)) + VW + 2 * m) % (VW + 2 * m) - m; p.y = ((p.y % (VH + 2 * m)) + VH + 2 * m) % (VH + 2 * m) - m; };
+  const sxp = p => p.x - (camx * p.d) % VW;   // drift with the camera by depth
+  ctx.save();
+  if (kind === 'rain') {
+    ctx.strokeStyle = front ? 'rgba(200,225,255,.38)' : 'rgba(180,210,255,.26)'; ctx.lineCap = 'round';
+    for (const p of L) { if (!front) { p.y += 24 * p.d * dt; p.x -= 4 * p.d * dt; } else { p.y += 30 * dt; p.x -= 5 * dt; } wrap(p, 60);
+      const x = sxp(p); ctx.lineWidth = front ? 2.2 : 1 + p.d; ctx.beginPath(); ctx.moveTo(x, p.y); ctx.lineTo(x + p.l * .16, p.y - p.l); ctx.stroke(); }
+  } else if (kind === 'embers') {
+    ctx.globalCompositeOperation = 'lighter'; const sp = wxSprite('#ff8a2a', 0);
+    for (const p of L) { p.y -= (.7 + p.d) * dt; p.x += Math.sin(t * .03 + p.ph) * .6 * dt; wrap(p, 40);
+      const a = .45 + .45 * Math.sin(t * .2 + p.ph * 3), r = p.s * (front ? 3 : 2.4); ctx.globalAlpha = a; ctx.drawImage(sp, sxp(p) - r, p.y - r, r * 2, r * 2); }
+  } else if (kind === 'snow') {
+    const sp = wxSprite('#ffffff', 1);
+    for (const p of L) { p.y += (.5 + p.d * .9) * dt; p.x += Math.sin(t * .02 + p.ph) * .5 * dt - .2 * dt; wrap(p, 40);
+      const r = p.s * (front ? 2.2 : 1.6); ctx.globalAlpha = front ? .7 : .85; ctx.drawImage(sp, sxp(p) - r, p.y - r, r * 2, r * 2); }
+  } else if (kind === 'petals') {
+    ctx.fillStyle = G.stage === 0 ? '#d8303a' : '#ffb2c8';
+    for (const p of L) { p.y += (.6 + p.d * .5) * dt; p.x += (.9 + Math.sin(t * .025 + p.ph)) * dt; p.r += .05 * dt; wrap(p, 40);
+      const r = front ? 9 : 4 + p.d * 3; ctx.globalAlpha = front ? .75 : .85; ctx.save(); ctx.translate(sxp(p), p.y); ctx.rotate(p.r); ctx.scale(1, Math.abs(Math.sin(p.r * 1.3)) * .7 + .3);
+      ctx.beginPath(); ctx.ellipse(0, 0, r, r * .55, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  } else if (kind === 'fireflies') {
+    ctx.globalCompositeOperation = 'lighter'; const sp = wxSprite('#d8ff6a', 0);
+    for (const p of L) { p.x += (p.vx + Math.sin(t * .02 + p.ph)) * .5 * dt; p.y += (p.vy + Math.cos(t * .017 + p.ph)) * .35 * dt; wrap(p, 30);
+      const a = Math.max(0, Math.sin(t * .05 + p.ph * 4)), r = 6 + p.d * 6; ctx.globalAlpha = a * .9; ctx.drawImage(sp, sxp(p) - r, p.y - r, r * 2, r * 2); }
+  } else if (kind === 'dust' || kind === 'spray') {
+    const sp = wxSprite(kind === 'spray' ? '#e8f6ff' : '#ffe2b0', 1);
+    for (const p of L) { if (p.w) continue; p.x += (.25 + p.d * .3) * dt; p.y += Math.sin(t * .02 + p.ph) * .2 * dt + (kind === 'spray' ? .5 * dt : 0); wrap(p, 30);
+      const r = 2 + p.d * 3; ctx.globalAlpha = (kind === 'spray' ? .35 : .3) * (.6 + .4 * Math.sin(t * .04 + p.ph)); ctx.drawImage(sp, sxp(p) - r, p.y - r, r * 2, r * 2); }
+  } else if (kind === 'stars') {
+    const sp = wxSprite('#cfe8ff', 0); ctx.globalCompositeOperation = 'lighter';
+    for (const p of L) { const a = .3 + .7 * Math.abs(Math.sin(t * .03 + p.ph * 5)), r = 2 + a * 3; ctx.globalAlpha = a; ctx.drawImage(sp, sxp(p) - r, p.y - r, r * 2, r * 2); }
+  }
+  if (kind === 'mist' || kind === 'spray') {
+    const sp = wxSprite(S.fog || '#8090a0', 1); ctx.globalCompositeOperation = 'source-over';
+    for (const p of L) { if (!p.w) continue; p.x += (front ? .5 : .22) * p.d * dt; if (p.x - camx * p.d * .3 > VW + p.w / 2) p.x -= VW + p.w * 1.2;
+      ctx.globalAlpha = front ? .14 : .2; ctx.drawImage(sp, p.x - camx * p.d * .3 - p.w / 2, p.y - p.h / 2, p.w, p.h); }
+  }
+  ctx.restore();
 }
 function drawPools() {
   ctx.fillStyle = '#560008';
@@ -4000,6 +4079,7 @@ function renderScene() {
   const mirror = G.f[0].ch === G.f[1].ch;
   const CAM = execCam();
   const staged = !ink && drawStage(sx, sy, CAM);
+  if (staged) drawWeather(false);
   const dark = G.phase === 'finish' ? clamp(G.phaseT / 40, 0, 1) * .42 : G.exec ? .6 : 0;
   if (dark && !ink) { ctx.fillStyle = `rgba(12,0,4,${dark})`; ctx.fillRect(0, 0, VW, VH); }
   ctx.save();
@@ -4031,6 +4111,7 @@ function renderScene() {
   drawZones(ink);
   litActors(ink, Js);
   ctx.restore();
+  if (staged) drawWeather(true);
   if (FLASH > 0) { const fa = clamp(FLASH / 12, 0, 1); ctx.fillStyle = `rgba(255,255,255,${.7 * fa * fa})`; ctx.fillRect(0, 0, VW, VH); }
   if (IMPACT > 0) { const vg2 = ctx.createRadialGradient(VW / 2, VH * .5, VH * .18, VW / 2, VH * .5, VW * .62); vg2.addColorStop(0, 'rgba(0,0,0,0)'); vg2.addColorStop(1, `rgba(10,0,4,${.7 * IMPACT})`); ctx.fillStyle = vg2; ctx.fillRect(0, 0, VW, VH); }
   if (!ink) {
@@ -5073,7 +5154,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.8' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.9' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
