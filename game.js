@@ -1,5 +1,6 @@
 'use strict';
-/* IDIKKALAM v5.6 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
+/* IDIKKALAM v5.7 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -67,6 +68,7 @@ function loadProf() {
   PROF.up = PROF.up || {}; PROF.skins = PROF.skins || {}; PROF.skin = PROF.skin || {}; if (![1, 3, 5].includes(PROF.rounds)) PROF.rounds = 3; if (!(PROF.table >= 0 && PROF.table < 7)) PROF.table = 0;
   if (typeof PROF.music !== 'number') PROF.music = 40; if (typeof PROF.sfx !== 'number') PROF.sfx = 80;
   if (PROF.sel >= CHARS.length) PROF.sel = 0;
+  if (typeof PROF.dia !== 'number') PROF.dia = 0; PROF.bossW = PROF.bossW || {}; if (typeof PROF.spinAt !== 'number') PROF.spinAt = 0;
   PROF.avs = PROF.avs || []; PROF.frs = PROF.frs || []; PROF.renames = PROF.renames || 0; if (typeof PROF.frame !== 'string') PROF.frame = '';
   if (typeof PROF.avatar !== 'string' || !PROF.avatar) PROF.avatar = 'c:' + CHARS[PROF.sel].id;
 }
@@ -396,6 +398,7 @@ function snd(n) {
 
 // ---------------------------------------------------------------- particles / fx
 const COINIMG = new Image(); COINIMG.src = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22f%22%20cx%3D%22.36%22%20cy%3D%22.3%22%20r%3D%22.85%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff7c2%22/%3E%3Cstop%20offset%3D%22.32%22%20stop-color%3D%22%23ffd63d%22/%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%23eaa312%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b06d08%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffeb8f%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23d9930f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4705%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22url%28%23r%29%22%20stroke%3D%22%235a3404%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2223.5%22%20fill%3D%22url%28%23f%29%22%20stroke%3D%22%23a5660a%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2219.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff4a8%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222%202.6%22/%3E%3Cpolygon%20points%3D%2232.0%2C22.0%2034.7%2C29.3%2042.5%2C29.6%2036.4%2C34.4%2038.5%2C41.9%2032.0%2C37.6%2025.5%2C41.9%2027.6%2C34.4%2021.5%2C29.6%2029.3%2C29.3%22%20fill%3D%22%23ffcf2e%22%20stroke%3D%22%239a5a05%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M15%2024%20A19%2019%200%200%201%2028%2013.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.75%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M56%2034%20A24%2024%200%200%201%2046%2052%22%20fill%3D%22none%22%20stroke%3D%22%235a3404%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
+const DIAIMG = new Image(); DIAIMG.src = DIA_URI;
 let PARTS = [], POOLS = [], SHAKE = 0, FLASH = 0, INKF = 0, SHKT = 0, TS = 1, IMPACT = 0;
 const GST = { t: 0, int: 16.7 };
 function fx(ev) {
@@ -544,8 +547,8 @@ function txtW(s, x, y, size, col) {
 const SER = ['x', 'y', 'vx', 'vy', 'facing', 'hp', 'meter', 'state', 't', 'move', 'walkPh', 'walkBack', 'stun', 'crouchBlk', 'inv', 'combo', 'clk', 'onGround', 'ch', 'wp', 'cd', 'buff', 'hitN', 'aux', 'dot', 'dotK', 'frz', 'up', 'sk'];
 class Fighter {
   constructor(idx, ch, wp, up, sk) { this.idx = idx; this.ch = ch || 0; this.wp = wp == null ? -1 : wp; this.up = up || 0; this.sk = sk || 0; this.meter = 0; this.reset(); }
-  get C() { return CHARS[this.ch]; }
-  get maxHp() { return CHARS[this.ch].hp; }
+  get C() { return this.boss || CHARS[this.ch]; }
+  get maxHp() { return this.boss ? this.boss.hp : CHARS[this.ch].hp; }
   reset() {
     this.x = this.idx === 0 ? -230 : 230; this.y = 0; this.vx = 0; this.vy = 0;
     this.facing = this.idx === 0 ? 1 : -1; this.hp = this.maxHp; this.hpShow = this.hp; this.hpDelay = 0;
@@ -843,6 +846,7 @@ function newGame(mode, opts) {
   G.me = mode === 'guest' ? 1 : mode === 'local' || mode === 'demo' ? -1 : 0;
   const mine = [PROF.avatar, PROF.frame];
   G.avs = mode === 'cpu' ? [mine, opts.av1 || null] : mode === 'host' ? [mine, opts.av1 || null] : mode === 'guest' ? [opts.av0 || null, mine] : [null, null];
+  if (opts.boss != null) applyBoss(G.f[1], opts.boss);
   stageImg(G.stage);
   PARTS = []; POOLS = []; FLASH = 0; INKF = 0; IMPACT = 0;
   return G;
@@ -1464,7 +1468,7 @@ function drawFighter(f, J, opts) {
   opts = opts || {};
   const C = CHARS[f.ch], ink = opts.ink;
   const PAL = palOf(C, f.sk), c = ink ? INKPAL : PAL, ol = ink ? INKC : OL;
-  ctx.save(); ctx.translate(f.x, f.y); ctx.scale(f.facing * S * (opts.spinX != null ? opts.spinX : 1), S);
+  ctx.save(); ctx.translate(f.x, f.y); { const z = f.sz || 1; ctx.scale(f.facing * S * z * (opts.spinX != null ? opts.spinX : 1), S * z); }
   if (opts.clip) { ctx.beginPath(); opts.clip(ctx); ctx.clip(); }
   if (opts.xf) { const x = opts.xf; ctx.translate(x.px + (x.dx || 0), x.py + (x.dy || 0)); if (x.r) ctx.rotate(x.r); if (x.sx || x.sy) ctx.scale(x.sx || 1, x.sy || 1); ctx.translate(-x.px, -x.py); }
   if (opts.alpha != null) ctx.globalAlpha *= opts.alpha;
@@ -4124,9 +4128,10 @@ function drawPads() {
 }
 
 // ---------------------------------------------------------------- menus: fighter select & armory
-function show(id) { for (const o of document.querySelectorAll('.ov')) o.classList.toggle('show', o.id === id); $('profBtn').style.display = id === 'menu' ? 'flex' : 'none'; $('frBtn').style.display = id === 'menu' ? 'flex' : 'none'; if (id === 'menu') placeFrBtn(); $('topRight').style.display = id === 'menu' || id === 'result' ? 'flex' : 'none'; $('topRight').querySelector('.storebtn').style.display = id === 'menu' ? '' : 'none'; }
-function hideAll() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('show'); $('profBtn').style.display = 'none'; $('frBtn').style.display = 'none'; $('topRight').style.display = 'none'; }
-function updCoins() { $('coinVal').textContent = cfmt(PROF.coins); for (const e of document.querySelectorAll('.cv')) e.textContent = cfmt(PROF.coins); updProfBtn(); }
+function show(id) { for (const o of document.querySelectorAll('.ov')) o.classList.toggle('show', o.id === id); $('profBtn').style.display = id === 'menu' ? 'flex' : 'none'; $('frBtn').style.display = id === 'menu' ? 'flex' : 'none'; if (id === 'menu') placeFrBtn(); $('topRight').style.display = id === 'menu' || id === 'result' ? 'flex' : 'none'; $('topRight').querySelector('.shoprow').style.display = id === 'menu' ? '' : 'none'; $('bossBtn').style.display = id === 'menu' ? 'flex' : 'none'; }
+function hideAll() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('show'); $('profBtn').style.display = 'none'; $('frBtn').style.display = 'none'; $('topRight').style.display = 'none'; $('bossBtn').style.display = 'none'; }
+function updCoins() { $('coinVal').textContent = cfmt(PROF.coins); for (const e of document.querySelectorAll('.cv')) e.textContent = cfmt(PROF.coins);
+  $('diaVal').textContent = cfmt(PROF.dia); for (const e of document.querySelectorAll('.dv')) e.textContent = cfmt(PROF.dia); updProfBtn(); if (SPIN_OK) updSpinBtn(); }
 let toastT = 0;
 function toast(s) { const t = $('toast'); t.textContent = s; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 1800); }
 const SEL = { idx: 0, mode: 'cpu', cb: null, back: null, p2: false, tab: 'fighters', sk: 0 };
@@ -4144,7 +4149,7 @@ function openSelect(opts) {
 const TIERF = { ch: 'ALL', w: 'ALL' };
 // weapons are ranked by price into the same tier names as fighters
 const WTIERS = [[300, 'ROOKIE', '#9aa0a8'], [600, 'SKILLED', '#5fd34a'], [850, 'VETERAN', '#3aa8ff'], [1100, 'ELITE', '#b06aff'], [1e9, 'LEGEND', '#ff3a4a']];
-const wTierOf = i => i < 0 ? WTIERS[0] : WTIERS.find(t => WEAPONS[i].price <= t[0]);
+const wTierOf = i => i < 0 ? WTIERS[0] : WEAPONS[i].dia ? [0, 'EXCLUSIVE', '#3ae8ff'] : WTIERS.find(t => WEAPONS[i].price <= t[0]);
 function tierBar(el, tiers, cur, count) {
   el.innerHTML = `<button data-tierf="ALL" class="${cur === 'ALL' ? 'on' : ''}" style="--tc:#ffd84a">ALL<small>${count('ALL')}</small></button>` +
     tiers.map(t => `<button data-tierf="${t[1]}" class="${cur === t[1] ? 'on' : ''}" style="--tc:${t[2]}">${t[1]}<small>${count(t[1])}</small></button>`).join('');
@@ -4155,7 +4160,7 @@ function renderSelect() {
   $('chGrid').innerHTML = ORDER.filter(k => TIERF.ch === 'ALL' || tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
     const c = CHARS[k], o = owns(k), tr = tierOf(c);
     return `<div class="card ${k === i ? 'sel' : ''} ${o ? '' : 'locked'}" data-ch="${k}" style="--tc:${tr[2]}">
-      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
+      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
       <img src="${headSrc(k)}" alt=""><div class="nm">${c.name.toUpperCase()}</div></div>`;
   }).join('');
   const tr = tierOf(C);
@@ -4182,7 +4187,8 @@ function renderSelect() {
   ws.querySelector('button').style.display = own ? '' : 'none';
   const go = $('selGo'), price = (n) => `<span class="coin" style="vertical-align:-3px"></span> ${fmt(n)}`;
   let msg = '';
-  if (!own) { go.innerHTML = 'UNLOCK ' + price(C.price); go.disabled = PROF.coins < C.price; go.className = 'btn small gold'; msg = PROF.coins < C.price ? `Need ${fmt(C.price - PROF.coins)} more coins. Win matches to earn them.` : 'Unlocking also gives you their signature weapon.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
+  if (!own && C.dia) { go.innerHTML = `UNLOCK <span class="dia" style="vertical-align:-3px"></span> ${fmt(C.dia)}`; go.disabled = PROF.dia < C.dia; go.className = 'btn small blue'; msg = PROF.dia < C.dia ? `Exclusive fighter: needs ${fmt(C.dia - PROF.dia)} more diamonds. Beat bosses to earn diamonds.` : 'Exclusive fighter, only for diamonds.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
+  else if (!own) { go.innerHTML = 'UNLOCK ' + price(C.price); go.disabled = PROF.coins < C.price; go.className = 'btn small gold'; msg = PROF.coins < C.price ? `Need ${fmt(C.price - PROF.coins)} more coins. Win matches to earn them.` : 'Unlocking also gives you their signature weapon.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
   else if (tab === 'power') {
     if (up >= 3) { go.textContent = 'MAXED'; go.disabled = true; go.className = 'btn small'; msg = 'This power is fully upgraded.'; }
     else { const cst = upCost(i, up); go.innerHTML = `UPGRADE ★${up + 1} ` + price(cst); go.disabled = PROF.coins < cst; go.className = 'btn small gold'; msg = PROF.coins < cst ? `Need ${fmt(cst - PROF.coins)} more coins.` : ''; }
@@ -4197,8 +4203,9 @@ function renderSelect() {
 }
 function buyChar(i) {
   const C = CHARS[i];
-  if (owns(i) || PROF.coins < C.price) return;
-  PROF.coins -= C.price; PROF.chars.push(C.id);
+  if (owns(i)) return;
+  if (C.dia) { if (PROF.dia < C.dia) return; PROF.dia -= C.dia; } else { if (PROF.coins < C.price) return; PROF.coins -= C.price; }
+  PROF.chars.push(C.id);
   if (C.sig >= 0 && !PROF.weps.includes(C.sig)) PROF.weps.push(C.sig);
   PROF.equip[C.id] = C.sig;
   saveProf(); snd('buy'); toast(C.name.toUpperCase() + ' UNLOCKED!');
@@ -4246,11 +4253,11 @@ function renderWeapons() {
   const ch = WSEL.ch, eq = equipOf(ch);
   const card = (i) => {
     const own = ownsW(i), w = i >= 0 ? WEAPONS[i] : null;
-    const tag = i === eq ? '<div class="tag ok">EQUIPPED</div>' : own ? '' : `<div class="tag"><span class="coin"></span>${w.price}</div>`;
+    const tag = i === eq ? '<div class="tag ok">EQUIPPED</div>' : own ? '' : w.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(w.dia)}</div>` : `<div class="tag"><span class="coin"></span>${w.price}</div>`;
     return `<div class="card ${i === WSEL.idx ? 'sel' : ''} ${own ? '' : 'locked'}" data-w="${i}" style="--tc:${wTierOf(i)[2]};border-bottom-color:${wTierOf(i)[2]}">${tag}<img src="${wSrc(i)}" alt=""><div class="nm">${i >= 0 ? w.name.toUpperCase() : 'FISTS'}</div><div class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</div></div>`;
   };
   const all = [-1].concat(WEAPONS.map(w => w.id));
-  tierBar($('wTiers'), WTIERS, TIERF.w, n => n === 'ALL' ? all.length : all.filter(j => wTierOf(j)[1] === n).length);
+  tierBar($('wTiers'), WTIERS.concat([[0, 'EXCLUSIVE', '#3ae8ff']]), TIERF.w, n => n === 'ALL' ? all.length : all.filter(j => wTierOf(j)[1] === n).length);
   $('wGrid').innerHTML = all.filter(j => TIERF.w === 'ALL' || wTierOf(j)[1] === TIERF.w).map(card).join('');
   const i = WSEL.idx, w = i >= 0 ? WEAPONS[i] : null, st = weaponStats(i), own = ownsW(i);
   $('wDetail').innerHTML = `<img src="${wSrc(i)}" alt="">
@@ -4258,10 +4265,11 @@ function renderWeapons() {
     <div class="power" style="margin:2px 0">${CLS_DESC[i >= 0 ? w.cls : 'fists']}</div>
     <div class="stats">${statBar('DAMAGE', st.dmg)}${statBar('SPEED', st.spd)}${statBar('RANGE', st.rng)}</div></div>`;
   const go = $('wGo');
-  if (!own) { go.innerHTML = `BUY <span class="coin" style="vertical-align:-3px"></span> ${w.price}`; go.disabled = PROF.coins < w.price; go.className = 'btn small gold'; }
+  if (!own && w.dia) { go.innerHTML = `BUY <span class="dia" style="vertical-align:-3px"></span> ${fmt(w.dia)}`; go.disabled = PROF.dia < w.dia; go.className = 'btn small blue'; }
+  else if (!own) { go.innerHTML = `BUY <span class="coin" style="vertical-align:-3px"></span> ${w.price}`; go.disabled = PROF.coins < w.price; go.className = 'btn small gold'; }
   else if (i === eq) { go.textContent = 'EQUIPPED'; go.disabled = true; go.className = 'btn small'; }
   else { go.textContent = 'EQUIP'; go.disabled = false; go.className = 'btn small red'; }
-  $('wMsg').textContent = !own && PROF.coins < w.price ? `Need ${w.price - PROF.coins} more coins.` : '';
+  $('wMsg').textContent = !own && w.dia ? (PROF.dia < w.dia ? `Exclusive weapon: needs ${fmt(w.dia - PROF.dia)} more diamonds.` : 'Exclusive weapon, only for diamonds.') : !own && PROF.coins < w.price ? `Need ${w.price - PROF.coins} more coins.` : '';
   updCoins();
 }
 
@@ -4275,12 +4283,12 @@ function startDemo() {
 }
 function cpuPick(lv, avoid, T) {
   const capC = [3500, 14000, 1e9, 1e9][lv], pool0 = CHARS.map((c, i) => i).filter(i => CHARS[i].base <= capC && i !== avoid && (lv < 3 || CHARS[i].base >= 22000));
-  const ch = pool0[Math.random() * pool0.length | 0];
+  const pool1 = pool0.filter(i => !CHARS[i].dia), ch = pool1[Math.random() * pool1.length | 0];
   const cap = [500, 950, 99999, 99999][lv];
   let wp = CHARS[ch].sig;
-  if (lv === 3) { const top = WEAPONS.slice().sort((a, b) => b.price - a.price).slice(0, 8); wp = Math.random() < .5 && wp >= 0 ? wp : top[Math.random() * top.length | 0].id; }
+  if (lv === 3) { const top = WEAPONS.filter(w => !w.dia).sort((a, b) => b.price - a.price).slice(0, 8); wp = Math.random() < .5 && wp >= 0 ? wp : top[Math.random() * top.length | 0].id; }
   else if (Math.random() < .45 || wp < 0) {
-    const pool = WEAPONS.filter(w => w.price <= cap).map(w => w.id);
+    const pool = WEAPONS.filter(w => w.price <= cap && !w.dia).map(w => w.id);
     wp = Math.random() < .15 ? -1 : pool[Math.random() * pool.length | 0];
   }
   return { ch, wp, up: Math.min(3, lv + (T >= 4 ? 1 : 0)), sk: Math.random() < .5 ? 0 : 1 + (Math.random() * (SKINS.length - 1) | 0) };
@@ -4371,7 +4379,7 @@ function tweenNum(el, from, to, dur, delay) {
 }
 // coin stream: a chain of coins pours out of the source, curves through the air (each one following the same arc, so they read
 // as one flowing ribbon), swells mid-flight and lands one after another on the target, which bounces with a little sparkle.
-function flyCoins(fromEl, toEl, n, step, onLand) {
+function flyCoins(fromEl, toEl, n, step, onLand, kind) {
   const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
   const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, side = dx >= 0 ? -1 : 1;
@@ -4379,7 +4387,7 @@ function flyCoins(fromEl, toEl, n, step, onLand) {
   const dur = Math.max(520, Math.min(900, L * 1.1)), N = Math.max(8, n), gap = Math.max(26, Math.min(step, 48));
   let landed = 0;
   for (let i = 0; i < N; i++) {
-    const c = document.createElement('div'); c.className = 'coin flycoin'; document.body.appendChild(c);
+    const c = document.createElement('div'); c.className = (kind || 'coin') + ' flycoin'; document.body.appendChild(c);
     const jx = (Math.random() - .5) * 14, jy = (Math.random() - .5) * 10, spin = (Math.random() < .5 ? -1 : 1) * (200 + Math.random() * 260);
     const t0 = performance.now() + i * gap;
     const tick = now => {
@@ -4458,6 +4466,16 @@ document.addEventListener('click', e => {
   if (tb) { audioInit(); snd('ui'); if (tb.dataset.tab === 'weapons') { if (owns(SEL.idx)) openWeapons(SEL.idx); else toast('UNLOCK THIS FIGHTER FIRST'); } else { SEL.tab = tb.dataset.tab; renderSelect(); } return; }
   const skb = e.target.closest('[data-sk]');
   if (skb) { audioInit(); snd('ui'); SEL.sk = +skb.dataset.sk; renderSelect(); return; }
+  const bcard = e.target.closest('[data-boss]');
+  if (bcard) {
+    audioInit(); snd('ui'); const i = +bcard.dataset.boss, g = $('bGrid').getBoundingClientRect(), r = bcard.getBoundingClientRect();
+    if (Math.abs(r.left + r.width / 2 - (g.left + g.width / 2)) > r.width * .25) { centerCard($('bGrid'), i, true); return; }
+    if (!bossOpen(i)) { toast('BEAT ' + BOSSES[i - 1].name + ' FIRST'); return; }
+    openSelect({ mode: 'cpu', title: 'FIGHT ' + BOSSES[i].name + ' · CHOOSE', cb: (k) => { PROF.sel = k; saveProf(); startBoss(i, k); }, back: openBosses });
+    return;
+  }
+  const bdot = e.target.closest('[data-bdot]');
+  if (bdot) { centerCard($('bGrid'), +bdot.dataset.bdot, true); return; }
   const tdot = e.target.closest('[data-dot]');
   if (tdot) { centerArena(+tdot.dataset.dot, true); return; }
   const tcard = e.target.closest('[data-table]');
@@ -4484,6 +4502,12 @@ document.addEventListener('click', e => {
   else if (a === 'online') flowOnline();
   else if (a === 'armory' || a === 'store') openSelect({ mode: 'shop', title: 'STORE', cb: (i) => { PROF.sel = i; saveProf(); toast(CHARS[i].name.toUpperCase() + ' IS YOUR MAIN FIGHTER'); renderSelect(); }, back: () => show('menu') });
   else if (a === 'help') show('help');
+  else if (a === 'bosses') openBosses();
+  else if (a === 'bossback') show('menu');
+  else if (a === 'bL' || a === 'bR') { const g = $('bGrid'), w = g.children[0] ? g.children[0].offsetWidth : 300; g.scrollBy({ left: (a === 'bL' ? -1 : 1) * w, behavior: 'smooth' }); }
+  else if (a === 'spin') openSpin();
+  else if (a === 'dospin') doSpin();
+  else if (a === 'spinback') { if (!SPIN.busy) show('menu'); }
   else if (a === 'settings') { SETBACK = $('pause').classList.contains('show') ? 'pause' : 'menu'; renderSettings(); show('settings'); }
   else if (a === 'setback') show(SETBACK);
   else if (a === 'pickTable') openTables('online');
@@ -4512,7 +4536,7 @@ document.addEventListener('click', e => {
   else if (a === 'wback') { renderSelect(); show('select'); }
   else if (a === 'wgo') {
     const i = WSEL.idx, C = CHARS[WSEL.ch];
-    if (!ownsW(i)) { const w = WEAPONS[i]; if (PROF.coins >= w.price) { PROF.coins -= w.price; PROF.weps.push(i); PROF.equip[C.id] = i; saveProf(); snd('buy'); toast(w.name.toUpperCase() + ' BOUGHT & EQUIPPED'); } }
+    if (!ownsW(i)) { const w = WEAPONS[i]; if (w.dia ? PROF.dia >= w.dia : PROF.coins >= w.price) { if (w.dia) PROF.dia -= w.dia; else PROF.coins -= w.price; PROF.weps.push(i); PROF.equip[C.id] = i; saveProf(); snd('buy'); toast(w.name.toUpperCase() + ' BOUGHT & EQUIPPED'); } }
     else { PROF.equip[C.id] = i; saveProf(); toast('EQUIPPED ON ' + C.name.toUpperCase()); }
     renderWeapons();
   }
@@ -4521,16 +4545,139 @@ document.addEventListener('click', e => {
   else if (a === 'netback') { netCleanup(); show('menu'); }
   else if (a === 'resume') { G.paused = false; MUSIC.duck = 1; hideAll(); }
   else if (a === 'quit') { netCleanup(); toMenu(); }
+  else if (a === 'resback' && G.opts && G.opts.boss != null) { netCleanup(); startDemo(); openBosses(); }
   else if (a === 'resback') { const m = G.mode; netCleanup(); startDemo(); if (m === 'host' || m === 'guest') { resetOnlineUI(); show('online'); } else openTables('cpu'); }
   else if (a === 'change') { const m = G.mode; netCleanup(); startDemo(); if (m === 'local') flowLocal(); else if (m === 'host' || m === 'guest') flowOnline(); else flowCPU(); }
   else if (a === 'rematch') {
     const T = G.table;
+    if (G.opts && G.opts.boss != null && G.mode === 'cpu') { startBoss(G.opts.boss, G.f[0].ch); return; }
     if (T != null && PROF.coins < stakeOf(T)) { toast('NOT ENOUGH COINS FOR THIS TABLE'); return; }
     if (G.mode === 'cpu') startCpuTable(T != null ? T : 0);
     else if (G.mode === 'local') startMatch('local', LAST.opts);
     else if (G.mode === 'host') { if (T != null) payStake(T); const src = SRC, pads = TOUCH.pads; newGame('host', LAST.opts); SRC = src; TOUCH.pads = pads; hideAll(); }
   }
 });
+// ---------------------------------------------------------------- v5.7 boss fights: 7 giant bosses, free to fight, pay out diamonds
+// [boss name, title, fighter it is built on, health, power x, size, diamonds for the first win (half on later wins), weapon, stage, colour]
+const BOSSES = [['GHATAK', 'The Butcher', 'headsman', 210, 1.12, 1.1, 100, 13, 12, '#b8322a'], ['KALLAN', 'Living Mountain', 'granite', 250, 1.18, 1.16, 200, 14, 3, '#8a7a5a'],
+  ['RAKTHA', 'The Blood Lord', 'vlad', 270, 1.24, 1.12, 350, 2, 41, '#8e1f2a'], ['AGNI', 'Dragon King', 'drakon', 300, 1.3, 1.16, 500, 51, 47, '#e8742a'],
+  ['SAMUDRA', 'Terror of the Deep', 'leviathan', 330, 1.36, 1.18, 750, 52, 19, '#1f8a9a'], ['PRALAYA', 'The Burning End', 'ifrit', 360, 1.42, 1.18, 1000, 54, 50, '#ff5a1a'],
+  ['OMEGA PRIME', 'Final Boss', 'omega', 420, 1.5, 1.22, 1500, 53, 26, '#ffd84a']].map((b, i) => ({ i, name: b[0], title: b[1], ch: Math.max(0, CHARS.findIndex(C => C.id === b[2])),
+  hp: b[3], pow: b[4], sz: b[5], dia: b[6], wp: b[7], stage: b[8], col: b[9] }));
+const bossOpen = i => i === 0 || (PROF.bossW[i - 1] || 0) > 0;
+function applyBoss(f, bi) {
+  const B = BOSSES[bi], C = CHARS[f.ch];
+  f.boss = Object.assign(Object.create(C), { hp: B.hp, pow: C.pow * B.pow, spd: C.spd * 1.05 }); f.sz = B.sz; f.hp = f.maxHp; f.hpShow = f.hp;
+}
+function startBoss(bi, me) {
+  const B = BOSSES[bi]; PROF.lastBoss = bi; saveProf();
+  startMatch('cpu', { lv: 3, p0: pickOf(me), p1: { ch: B.ch, wp: B.wp, up: 3, sk: 0 }, n1: B.name, av1: ['c:' + CHARS[B.ch].id, ''], stage: B.stage, boss: bi });
+}
+function centerCard(g, i, smooth) { const c = g.children[i]; if (c) g.scrollTo({ left: c.offsetLeft - (g.clientWidth - c.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }); }
+function cardScale(g, dots) {
+  const gr = g.getBoundingClientRect(), cx = gr.left + gr.width / 2; let best = 0, bd = 1e9;
+  [...g.children].forEach((c, i) => { const r = c.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - cx) / Math.max(1, r.width);
+    c.style.transform = `scale(${1 - Math.min(.16, dd * .16)})`; c.style.opacity = 1 - Math.min(.55, dd * .5); if (dd < bd) { bd = dd; best = i; } });
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i === best));
+}
+function openBosses() {
+  const st = i => { const L = window.STAGES || []; return L.length ? 'img/bg/' + L[i % L.length].f : ''; }, dia = '<span class="dia"></span>';
+  const won = BOSSES.filter(B => PROF.bossW[B.i]).length;
+  $('bTitle').innerHTML = `BOSS FIGHTS <small>${won}/7 BEATEN</small>`;
+  $('bGrid').innerHTML = BOSSES.map(B => {
+    const open = bossOpen(B.i), beat = (PROF.bossW[B.i] || 0) > 0, C = CHARS[B.ch];
+    return `<div class="acard bcard ${open ? '' : 'locked'} ${beat ? 'beat' : ''} ${B.i === 6 ? 'boss' : ''}" data-boss="${B.i}" style="--ac:${B.col}">
+      <img class="abg" src="${st(B.stage)}" alt=""><div class="ashade"></div>
+      <div class="anum">BOSS ${B.i + 1}</div><div class="acpu">${beat ? '&#10004; BEATEN x' + PROF.bossW[B.i] : open ? 'FREE FIGHT' : '&#128274; LOCKED'}</div>
+      <div class="aname"><span>${B.name}</span><small>${B.title.toUpperCase()}</small></div>
+      <div class="amid">
+        <div class="ablk bport"><img src="${headSrc(B.ch)}" alt=""></div>
+        <div class="ablk big"><div class="arh">${beat ? 'REWARD AGAIN' : 'FIRST WIN'}</div><div class="arv">${dia}<b>${cfmt(beat ? Math.round(B.dia / 2) : B.dia)}</b></div></div>
+        <div class="ablk"><div class="arh">BOSS</div><div class="arv sm col"><b>HP ${B.hp}</b><b>POWER +${Math.round((B.pow - 1) * 100)}%</b></div></div>
+      </div>
+      <div class="aplay">${open ? '&#9876; FIGHT &middot; FREE' : '&#128274; BEAT ' + BOSSES[B.i - 1].name}</div></div>`;
+  }).join('');
+  $('bDots').innerHTML = BOSSES.map(B => `<i data-bdot="${B.i}"></i>`).join('');
+  updCoins(); show('bosses');
+  const first = BOSSES.findIndex(B => bossOpen(B.i) && !PROF.bossW[B.i]);
+  requestAnimationFrame(() => { centerCard($('bGrid'), first >= 0 ? first : (PROF.lastBoss || 0), false); cardScale($('bGrid'), $('bDots')); });
+}
+$('bGrid').addEventListener('scroll', () => requestAnimationFrame(() => cardScale($('bGrid'), $('bDots'))), { passive: true });
+
+// ---------------------------------------------------------------- v5.7 lucky spin: one free spin every 4 hours, extra spins cost coins
+const SPIN_FREE_MS = 4 * 3600 * 1000, SPIN_COST = 250;
+// [label, kind, amount, weight, colour]
+const WHEEL = [['50', 'c', 50, 20, '#2d5ad8'], ['2', 'd', 2, 10, '#17a59a'], ['100', 'c', 100, 20, '#d8323a'], ['FIGHTER', 'f', 0, 2, '#7a3ad8'], ['200', 'c', 200, 15, '#e8742a'],
+  ['5', 'd', 5, 6, '#1f8a9a'], ['300', 'c', 300, 12, '#2a9a4a'], ['12', 'd', 12, 3, '#3ae8ff'], ['500', 'c', 500, 8, '#c89a1e'], ['1000', 'c', 1000, 4, '#b8222a']];
+const SPIN = { busy: false, ang: 0 };
+const spinFree = () => Date.now() >= PROF.spinAt;
+function updSpinBtn() {
+  const b = $('spinBtn'); if (!b || !PROF) return; b.classList.toggle('free', spinFree());
+  const go = $('spinGo'); if (!go || SPIN.busy || !$('spin').classList.contains('show')) return;
+  if (spinFree()) { go.innerHTML = 'SPIN &middot; FREE'; go.disabled = false; $('spinMsg').textContent = 'Your free spin is ready!'; }
+  else { const tm = Math.ceil((PROF.spinAt - Date.now()) / 60000), hh = Math.floor(tm / 60), mm = tm % 60;
+    go.innerHTML = `SPIN &middot; <span class="coin" style="vertical-align:-3px"></span> ${SPIN_COST}`; go.disabled = PROF.coins < SPIN_COST;
+    $('spinMsg').textContent = `Next free spin in ${hh ? hh + 'h ' : ''}${mm}m`; }
+}
+setInterval(updSpinBtn, 20000);
+function drawWheel() {
+  const c = $('wheel'), x = c.getContext('2d'), R = c.width / 2, n = WHEEL.length, seg = Math.PI * 2 / n;
+  x.clearRect(0, 0, c.width, c.height); x.save(); x.translate(R, R);
+  for (let i = 0; i < n; i++) {
+    const [lab, kind, , , col] = WHEEL[i], a0 = -Math.PI / 2 - seg / 2 + i * seg;
+    x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 10, a0, a0 + seg); x.closePath();
+    const g = x.createRadialGradient(0, 0, R * .15, 0, 0, R); g.addColorStop(0, '#fff3'); g.addColorStop(.25, col); g.addColorStop(1, col); x.fillStyle = g; x.fill();
+    x.strokeStyle = '#111'; x.lineWidth = 4; x.stroke();
+    x.save(); x.rotate(a0 + seg / 2); x.translate(R * .64, 0); x.rotate(Math.PI / 2);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.font = `900 ${kind === 'f' ? 24 : 34}px "Arial Black", Arial, sans-serif`; x.lineWidth = 7; x.strokeStyle = '#111'; x.strokeText(lab, 0, -16); x.fillStyle = '#fff'; x.fillText(lab, 0, -16);
+    const icon = kind === 'c' ? COINIMG : kind === 'd' ? DIAIMG : null;
+    if (icon && icon.complete) x.drawImage(icon, -20, 6, 40, 40);
+    else if (kind === 'f') { x.font = '900 32px Arial'; x.fillText('★', 0, 26); }
+    x.restore();
+  }
+  x.beginPath(); x.arc(0, 0, R - 6, 0, 7); x.lineWidth = 12; x.strokeStyle = '#ffd84a'; x.stroke(); x.lineWidth = 3; x.strokeStyle = '#111'; x.stroke();
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 - seg / 2 + i * seg; x.beginPath(); x.arc(Math.cos(a) * (R - 6), Math.sin(a) * (R - 6), 7, 0, 7); x.fillStyle = '#fff6c0'; x.fill(); x.strokeStyle = '#111'; x.lineWidth = 2; x.stroke(); }
+  x.restore();
+}
+function openSpin() { if (!DIAIMG.complete) DIAIMG.onload = drawWheel; drawWheel(); $('spinRes').textContent = ''; $('spinRes').className = 'spinres'; updCoins(); show('spin'); updSpinBtn(); }
+function doSpin() {
+  if (SPIN.busy) return;
+  const free = spinFree();
+  if (!free) { if (PROF.coins < SPIN_COST) { toast('NOT ENOUGH COINS'); return; } PROF.coins -= SPIN_COST; }
+  else PROF.spinAt = Date.now() + SPIN_FREE_MS;
+  saveProf(); updCoins();
+  const tot = WHEEL.reduce((a, w) => a + w[3], 0); let r = Math.random() * tot, k = 0;
+  while (r >= WHEEL[k][3]) { r -= WHEEL[k][3]; k++; }
+  const seg = 360 / WHEEL.length, jitter = (Math.random() - .5) * seg * .7;
+  const target = SPIN.ang - (SPIN.ang % 360) + 360 * 6 + (360 - k * seg) + jitter;   // land segment k under the pointer at the top
+  SPIN.busy = true; $('spinGo').disabled = true; $('spinRes').textContent = ''; $('spinRes').className = 'spinres';
+  const w = $('wheel'), a0 = SPIN.ang, dur = 4600, t0 = performance.now(); let lastSeg = -1;
+  const tick = now => {
+    const q = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - q, 4), a = a0 + (target - a0) * e;
+    w.style.transform = `rotate(${a}deg)`;
+    const sNow = Math.floor((a + seg / 2) / seg); if (sNow !== lastSeg) { lastSeg = sNow; snd('ui'); const p = $('spinPtr'); p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); }
+    if (q < 1) { requestAnimationFrame(tick); return; }
+    SPIN.ang = target % 360; w.style.transform = `rotate(${SPIN.ang}deg)`; SPIN.busy = false; spinPrize(k);
+  };
+  requestAnimationFrame(tick);
+}
+function spinPrize(k) {
+  const [, kind, amt] = WHEEL[k], res = $('spinRes');
+  if (kind === 'f') {
+    const pool = ORDER.filter(i => !owns(i) && !CHARS[i].dia && ['ROOKIE', 'SKILLED'].includes(tierOf(CHARS[i])[1]));
+    if (pool.length) { const i = pool[Math.random() * pool.length | 0], C = CHARS[i]; PROF.chars.push(C.id); if (C.sig >= 0 && !PROF.weps.includes(C.sig)) PROF.weps.push(C.sig); PROF.equip[C.id] = C.sig;
+      res.innerHTML = `RARE WIN! <b>${C.name.toUpperCase()}</b> UNLOCKED`; saveProf(); snd('bell'); snd('buy'); }
+    else { PROF.coins += 1000; res.innerHTML = 'You own every common fighter: <b>+1,000 COINS</b>'; saveProf(); snd('buy'); }
+  } else if (kind === 'c') {
+    const cv = $('spinCoins'); PROF.coins += amt; saveProf(); res.innerHTML = `<span class="coin"></span> +${fmt(amt)} COINS`;
+    flyCoins(res, cv, Math.min(20, 6 + amt / 60 | 0), 36, i => { if (i % 3 === 0) snd('coin'); });
+  } else {
+    PROF.dia += amt; saveProf(); res.innerHTML = `<span class="dia"></span> +${amt} DIAMONDS`; flyCoins(res, $('spinDias'), 8 + amt, 40, i => { if (i % 3 === 0) snd('coin'); }, 'dia');
+  }
+  res.classList.add('pop'); setTimeout(updCoins, 900); updSpinBtn();
+}
+var SPIN_OK = true;
 let SETBACK = 'menu';
 function renderSettings() { $('volMusic').value = PROF.music; $('volSfx').value = PROF.sfx; $('volMusicV').textContent = PROF.music + '%'; $('volSfxV').textContent = PROF.sfx + '%'; }
 $('volMusic').addEventListener('input', e => { PROF.music = +e.target.value; renderSettings(); saveProf(); tryPlay(); });
@@ -4803,7 +4950,15 @@ function awardCoins() {
   if (G.rewarded) return G.reward; G.rewarded = true;
   const me = G.mode === 'guest' ? 1 : 0, won = G.winner === me, T = G.table;
   const pot = T != null ? TABLES[T][1] : 0, r = won ? pot : 0;
-  PROF.coins += r; PROF.played++; if (won) PROF.wins++; saveProf();
+  PROF.coins += r; PROF.played++; if (won) PROF.wins++;
+  const bi = G.opts && G.opts.boss != null && G.mode === 'cpu' ? G.opts.boss : null;
+  if (bi != null) {
+    const first = !PROF.bossW[bi], dia = won ? (first ? BOSSES[bi].dia : Math.round(BOSSES[bi].dia / 2)) : 0;
+    if (won) { PROF.bossW[bi] = (PROF.bossW[bi] || 0) + 1; PROF.dia += dia; }
+    saveProf();
+    return (G.reward = { r: 0, dia, net: 0, boss: bi, first, why: BOSSES[bi].name + (won ? (first ? ' DEFEATED · first win bonus' : ' defeated again · half reward') : ' wins this time · boss fights are free, try again!') });
+  }
+  saveProf();
   const fee = T != null ? stakeOf(T) : 0;
   G.reward = { r, net: won ? pot - fee : -fee, why: T != null ? TABLES[T][0] + (won ? ' · reward won' : ' · entry fee lost') : '' };
   return G.reward;
@@ -4816,12 +4971,19 @@ function checkOver() {
       $('resText').textContent = G.mode === 'local' ? (G.names[G.winner] || 'PLAYER ' + (G.winner + 1)) + ' WINS!' : won ? 'YOU WIN!' : 'YOU LOSE';
       $('resText').style.color = won || G.mode === 'local' ? '#ffd84a' : '#ff6b4a';
       const rw = awardCoins();
-      $('resReward').innerHTML = rw.r > 0 ? `<span class="coin"></span> +${cfmt(rw.r)} COINS` : `<span class="coin"></span> <span style="color:#ff6b4a">-${cfmt(-rw.net)} COINS</span>`;
-      $('resMsg').textContent = (rw.why ? rw.why + ' · ' : '') + 'Total: ' + cfmt(PROF.coins) + (G.mode === 'guest' ? ' · Waiting for the host to start a rematch...' : '');
+      if (rw.boss != null) $('resReward').innerHTML = rw.dia > 0 ? `<span class="dia"></span> +${cfmt(rw.dia)} DIAMONDS` : '<span style="color:#ff6b4a">NO DIAMONDS</span>';
+      else $('resReward').innerHTML = rw.r > 0 ? `<span class="coin"></span> +${cfmt(rw.r)} COINS` : `<span class="coin"></span> <span style="color:#ff6b4a">-${cfmt(-rw.net)} COINS</span>`;
+      $('resMsg').textContent = (rw.why ? rw.why + ' · ' : '') + (rw.boss != null ? 'Diamonds: ' + cfmt(PROF.dia) : 'Total: ' + cfmt(PROF.coins)) + (G.mode === 'guest' ? ' · Waiting for the host to start a rematch...' : '');
       const canRe = G.table == null || PROF.coins >= stakeOf(G.table);
+      if (rw.boss != null) $('btnRematch').textContent = won ? 'FIGHT AGAIN' : 'TRY AGAIN';
+      else $('btnRematch').textContent = 'REMATCH';
       $('btnRematch').style.display = G.mode === 'guest' || !canRe ? 'none' : 'block';
       { const ra = $('resAv'), mv = G.me >= 0 ? avOf(G.me) : avOf(G.winner >= 0 ? G.winner : 0); ra.dataset.av = mv[0]; ra.dataset.fr = mv[1]; }
       show('result'); frUpdButtons();
+      if (rw.dia > 0) {
+        const dv = $('diaVal'); dv.textContent = cfmt(PROF.dia - rw.dia);
+        setTimeout(() => { flyCoins($('resReward'), $('topDias'), 18, 40, i => { if (i % 3 === 0) snd('coin'); }, 'dia'); tweenNum(dv, PROF.dia - rw.dia, PROF.dia, 1300, 450); }, 450);
+      }
       if (rw.r > 0) {
         const cv = $('coinVal'); cv.textContent = cfmt(PROF.coins - rw.r);
         setTimeout(() => { flyCoins($('resReward'), $('topCoins'), 22, 34, i => { if (i % 3 === 0) snd('coin'); }); tweenNum(cv, PROF.coins - rw.r, PROF.coins, 1300, 450); }, 450);
@@ -4869,7 +5031,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.6' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.7' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();

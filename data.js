@@ -245,8 +245,15 @@ const WEAPONS = [
   ['Cyber Blade', 'blade', 1.3, 1.15, 1300, 'laser'],
   ['Twin Blades', 'dual', .85, 1.2, 650, 'steel'],
   ['Giant Shears', 'great', 1.2, .92, 750, 'steel'],
-  ['Laser Sword', 'blade', 1.45, 1.1, 1500, 'laser']
-].map((w, i) => ({ id: i, name: w[0], cls: w[1], dmg: w[2], spd: w[3], price: w[4], el: w[5], pr: w[6] || null }));
+  ['Laser Sword', 'blade', 1.45, 1.1, 1500, 'laser'],
+  // ---- v5.7 EXCLUSIVE: bought with diamonds only (art = a recoloured sprite, same shape as sprite w[8])
+  ['Diamond Katana', 'blade', 1.5, 1.22, 0, 'ice', null, 500, 3],
+  ['Dragon Fang Axe', 'heavy', 1.7, .86, 0, 'fire', null, 800, 12],
+  ['Thunder Spear', 'pole', 1.55, 1.08, 0, 'laser', null, 1200, 20],
+  ['Void Blaster', 'gun', 1.0, 1.0, 0, 'plasma', { k: 'plasma', spd: 18, dmg: 16, cd: 46 }, 1800, 30],
+  ['Celestial Blade', 'blade', 1.75, 1.15, 0, 'gold', null, 2500, 49]
+].map((w, i) => ({ id: i, name: w[0], cls: w[1], dmg: w[2], spd: w[3], price: w[4], el: w[5], pr: w[6] || null, dia: w[7] || 0, spr: w[8] }));
+if (window.SPRITES) for (const w of WEAPONS) if (w.spr != null) SPRITES.weapons[w.id] = SPRITES.weapons[w.spr];
 const ELEM = { steel: '#ffffff', wood: '#f3e6c8', ice: '#a6ecff', fire: '#ffae3d', gold: '#ffe08a', laser: '#7fdcff', plasma: '#86ffd2', bullet: '#fff2a0' };
 
 // ------------------------------------------------------------------ fighters
@@ -420,6 +427,12 @@ const NEW_FIGHTERS = [
   ['ifrit', 'Ifrit', 26000, 128, 1.12, 1.27, 8, 'stone', [], { head: 'elemental', kind: 'fire' }, { t: '#2a1a1a', a: '#ff8a2a', l: '#221414', hand: '#3a1a14', fore: '#2a1a1a', shoe: '#1a1010', g: '#ff8a2a' }, ['meteor', 'fire', 5, 'Armageddon'], ['incinerate', 'Ashes', 'fire']],
   ['nihil', 'Nihil', 27500, 130, 1.12, 1.28, 49, 'royal', ['cape'], { head: 'crown', kind: 'void', skin: '#2a1a3a', hair: '#0a0a12', eye: '#e06aff' }, { t: '#14101c', a: '#c03aff', l: '#100c18', hand: '#2a1a3a', cape: '#1a0a2a', capeIn: '#c03aff', g: '#c03aff' }, ['beam', 'void', 5, 'Event Horizon'], ['explode', 'Erased']],
   ['ryujin', 'Ryujin', 29000, 140, 1.1, 1.28, 8, 'royal', ['tail', 'wings'], { head: 'dragon', skin: '#d8a93a', c2: '#f4f0e0', eye: '#4ae0ff' }, { t: '#d8a93a', a: '#8e1f1f', l: '#b8892a', hand: '#d8a93a', fore: '#d8a93a', wing: '#8e1f1f', tail: '#d8a93a', g: '#ffe94a' }, ['dragon', 'lightning', 5, 'Emperor\'s Ascent'], ['lightning', 'Heaven\'s Wrath']],
+  // ---- EXCLUSIVE (diamonds only)
+  ['kalari', 'Kalari Veeran', 31000, 135, 1.25, 1.3, 3, 'gi', ['scarf'], { head: 'ninja', c1: '#c8322a', c2: '#ffd84a', skin: '#c88a5a' }, { t: '#c8322a', a: '#ffd84a', l: '#8e1f1f', scarf: '#ffd84a', g: '#ffd84a' }, ['cyclone', 'fire', 5, 'Kalari Whirl'], ['xcut', 'Urumi Lash']],
+  ['adamant', 'Adamant', 31500, 165, .85, 1.32, 13, 'stone', [], { head: 'golem', skin: '#7ad8f0', eye: '#ffffff' }, { t: '#7ad8f0', a: '#e8faff', l: '#5ab8d8', hand: '#7ad8f0', fore: '#7ad8f0', shoe: '#3a98b8', g: '#bff4ff' }, ['skyfall', 'ice', 5, 'Diamond Rain'], ['crush', 'Diamond Crush']],
+  ['garuda', 'Garuda', 32000, 130, 1.25, 1.32, 21, 'robe', ['wings'], { head: 'halo', skin: '#d89a5a', hair: '#8e1f1f', eye: '#ffd84a' }, { t: '#e8742a', a: '#ffd84a', l: '#8e3a1a', wing: '#ff8a2a', g: '#ffb84a' }, ['dragon', 'fire', 5, 'Sky Talon'], ['skydrop', 'Garuda Drop']],
+  ['yaksha', 'Yaksha', 32500, 150, 1.1, 1.34, 29, 'bare', ['wings'], { head: 'demon', skin: '#2a5ad8', eye: '#ffe94a' }, { t: '#2a5ad8', a: '#141428', l: '#141428', bare: 1, wing: '#141440', g: '#6a8aff' }, ['vortex', 'void', 5, 'Night Hunger'], ['abyss', 'Yaksha Gate', 'hands']],
+  ['zenith', 'ZENITH', 33000, 155, 1.2, 1.38, 49, 'robot', ['wings'], { head: 'robot', kind: 'omega', c1: '#f4f4f8', c2: '#3ae8ff', eye: '#3ae8ff' }, { t: '#e8e8ee', a: '#3ae8ff', l: '#c8c8d0', hand: '#d8d8e0', wing: 'energy', g: '#3ae8ff' }, ['beam', 'plasma', 5, 'Zenith Ray'], ['orbital', 'Zenith Strike']],
   ['omega', 'OMEGA', 30000, 145, 1.15, 1.3, 49, 'robot', ['wings'], { head: 'robot', kind: 'omega', c1: '#1a1a20', c2: '#ffd84a', eye: '#ffd84a' }, { t: '#1a1a20', a: '#ffd84a', l: '#141418', hand: '#2a2a30', wing: 'energy', g: '#ffd84a' }, ['clone', 'plasma', 5, 'Omega Protocol'], ['explode', 'Deletion']]
 ];
 (function () {
@@ -439,10 +452,12 @@ const NEW_FIGHTERS = [
       desc: PTYPE[pw[0]] + ' ' + PEL[pw[1]].d });
   }
 })();
-const TIERS = [[1500, 'ROOKIE', '#9aa0a8'], [3500, 'SKILLED', '#5fd34a'], [7500, 'VETERAN', '#3aa8ff'], [14000, 'ELITE', '#b06aff'], [22000, 'MASTER', '#ff8a2a'], [1e9, 'LEGEND', '#ff3a4a']];
+const TIERS = [[1500, 'ROOKIE', '#9aa0a8'], [3500, 'SKILLED', '#5fd34a'], [7500, 'VETERAN', '#3aa8ff'], [14000, 'ELITE', '#b06aff'], [22000, 'MASTER', '#ff8a2a'], [1e9, 'LEGEND', '#ff3a4a'], [2e9, 'EXCLUSIVE', '#3ae8ff']];
+const DIA_PRICE = { kalari: 1000, adamant: 2500, garuda: 4500, yaksha: 7000, zenith: 10000 };
 // v3.9 prices: the top fighter costs 100,000; the rise is steeper the stronger the fighter (base = original power ranking)
 for (const C of CHARS) { C.base = C.price; const p = C.price * (1 + 7 / 3 * C.price / 30000); C.price = p < 10000 ? Math.round(p / 100) * 100 : Math.round(p / 500) * 500; }
-const tierOf = C => TIERS.find(t => C.base <= t[0]);
+for (const C of CHARS) if (DIA_PRICE[C.id]) { C.dia = DIA_PRICE[C.id]; C.price = 9e6 + C.dia; }   // sorted last, never sold for coins
+const tierOf = C => C.dia ? TIERS[6] : TIERS.find(t => C.base <= t[0]);
 
 // ---- v3.6 grab & throw (forward + KICK up close)
 MOVES.grab = M({ su: 5, ac: 4, rc: 18, nohit: 1, grab: 1, snd: 'whoosh',

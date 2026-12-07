@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = 'fc15ac07b7'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = '7e14895d6e'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -282,7 +282,7 @@
   #wGrid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));overflow-x:hidden}
   .grid .card{min-width:0}
   #wGrid .card img{height:clamp(40px,9vh,64px)}
-  #wGrid .card .nm{font-size:10.5px}
+  #wGrid .card .nm{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .cls{font-family:Arial,sans-serif;font-size:9px;color:#9aa;font-weight:bold;text-transform:uppercase;letter-spacing:1px}
   .wdetail{display:flex;align-items:center;gap:12px;background:#101014;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin-top:8px;min-height:62px}
   .wdetail img{width:56px;height:56px;object-fit:contain}
@@ -348,6 +348,68 @@
   .tierbar button.on{background:var(--tc,#ffd84a);color:#111;box-shadow:0 0 10px color-mix(in srgb,var(--tc,#ffd84a) 60%,#0000)}
   .tierbar button.on small{color:#222}
   .grid .card .tierchip{position:absolute;bottom:3px;right:4px;font-size:8px;color:var(--tc);letter-spacing:.5px}
+
+  /* ---------- v5.7 ---------- */
+  .dia{width:18px;height:18px;display:inline-block;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 1px 1px #0007);flex:0 0 auto}
+  .cashrow{display:flex;gap:8px;align-items:center}
+  .coins.dias{color:#bff6ff}
+  .topright .coins.dias .dia{width:24px;height:24px}
+  .topright .coins.dias{padding:4px 12px 4px 6px}
+  .shoprow{display:flex;gap:8px}
+  .spinbtn{position:relative;border-color:#d8323a !important;box-shadow:0 0 0 2px #000,0 0 14px #ff3a3a55 !important;color:#ffb0a8 !important}
+  .spinbtn .freetag{display:none;position:absolute;top:-8px;right:-8px;font-style:normal;font-size:10px;background:#3ad85a;color:#062;border:2px solid #111;border-radius:8px;padding:1px 5px;animation:mglow 1.6s infinite}
+  .spinbtn.free .freetag{display:block}
+  .spinbtn.free svg{animation:spinw 3s linear infinite}@keyframes spinw{to{transform:rotate(360deg)}}
+  .bossbtn{position:fixed;left:14px;bottom:14px;z-index:6;display:none;align-items:center;gap:8px;padding:5px 16px 5px 6px;border-radius:16px;cursor:pointer;color:#fff;font:inherit;text-align:left;
+    background:linear-gradient(180deg,#5a0f14,#24060a);border:2px solid #ff4a3a;box-shadow:0 0 0 2px #000,0 0 18px #ff2a2a88;animation:bossglow 2s ease-in-out infinite}
+  @keyframes bossglow{50%{box-shadow:0 0 0 2px #000,0 0 30px #ff2a2acc}}
+  .bossbtn b{display:block;font-size:15px;letter-spacing:1px;font-weight:normal}.bossbtn i{display:block;font-style:normal;font-size:10px;color:#7fe8ff;letter-spacing:1px}
+  .bossbtn:active{transform:translateY(3px)}
+  .tag.dtag{color:#bff6ff}.tag .dia{width:13px;height:13px;vertical-align:-2px;margin-right:2px}
+  .flycoin.dia{width:30px;height:30px}
+  #resReward .dia{width:30px;height:30px;vertical-align:-6px}
+  /* boss cards (built on the arena card) */
+  .bcard .bport{flex:.9;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--ac) 70%,#000) 0,#000c 70%)}
+  .bcard .bport img{height:calc(var(--cw) * .16);width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 8px var(--ac))}
+  .arv.col{flex-direction:column;gap:2px}
+  .bcard.beat .acpu{background:#1f7a3a;color:#fff}
+  .bcard.locked .bport img{filter:brightness(0) drop-shadow(0 0 6px #fff4)}
+  #bTitle small{font-size:.5em;color:#ffd84a;margin-left:8px;letter-spacing:1px}
+  .bcard .ablk.big .arv .dia{width:calc(var(--cw) * .055);height:calc(var(--cw) * .055)}
+  .bcard .ablk.big .arv b{color:#bff6ff;-webkit-text-stroke:1px #0a3a6a;text-shadow:0 3px 0 #0a3a6a}
+  /* spin screen */
+  #spin{background:radial-gradient(ellipse at 40% 50%,#3a0a10 0,#0b0306 75%)}
+  .spinwrap{width:100%;height:100%;display:flex;flex-direction:column}
+  .spinbody{flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;min-height:0;padding:0 4vw 10px}
+  .wheelbox{position:relative;height:min(78vh,88vw);aspect-ratio:1;flex:0 0 auto}
+  #wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 24px #000c) drop-shadow(0 0 22px #ffd84a55);will-change:transform}
+  .spinptr{position:absolute;left:50%;top:-6px;width:34px;height:42px;margin-left:-17px;background:linear-gradient(#fff,#ffd84a);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 3px 2px #000);z-index:2;transform-origin:50% 0}
+  .spinptr.tick{animation:ptick .12s ease-out}@keyframes ptick{50%{transform:rotate(-14deg)}}
+  .wheelhub{position:absolute;left:50%;top:50%;width:16%;height:16%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffcf33 50%,#a86a08);border:4px solid #111;box-shadow:0 4px 10px #000a}
+  .spinside{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:42vw;text-align:center}
+  .spinres{min-height:1.4em;font-size:clamp(18px,5.6vh,30px);color:#ffd84a;-webkit-text-stroke:1px #3a1a00;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+  .spinres .coin,.spinres .dia{width:32px;height:32px}
+  .spinres.pop{animation:mpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes mpop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+  .spingo{font-size:clamp(18px,5.4vh,28px) !important;padding:10px 34px !important;margin:0 !important}
+  .spinmsg{font-family:Arial,sans-serif;font-weight:bold;font-size:13px;color:#ccc}
+  .spinodds{font-family:Arial,sans-serif;font-size:11px;color:#999;line-height:1.5}
+  /* how to play */
+  .helpwrap{width:100%;height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#2a0a10,#0b0306 70%)}
+  .hgrid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,29vw),1fr));gap:10px;padding:4px 16px 16px;align-content:start}
+  .hcard{background:linear-gradient(180deg,#24242c,#15151a);border:2px solid #3a3a44;border-radius:14px;padding:10px 12px;box-shadow:0 4px 0 #000;text-align:left}
+  .hcard h3{margin:0 0 6px;font-size:15px;letter-spacing:1.5px;color:#ffd84a;display:flex;align-items:center;gap:8px;font-weight:normal}
+  .hcard h3 i{font-style:normal;font-size:20px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;background:#000a;border-radius:9px}
+  .hcard p{margin:0;font-family:Arial,sans-serif;font-size:12.5px;line-height:1.5;color:#ddd}
+  .hcard p b{color:#fff}
+  /* older phone browsers: no inset / color-mix support -> explicit fallbacks so the arena card stays centred */
+  .abg,.ashade{top:0;left:0;right:0;bottom:0}
+  .acard{border-color:#ffffff88;border-color:color-mix(in srgb,var(--ac) 65%,#fff)}
+  .ashade{background:linear-gradient(180deg,#0008 0%,#0000 30%,#0009 60%,#000d 100%);background:linear-gradient(180deg,#0008 0%,#0000 30%,color-mix(in srgb,var(--ac) 35%,#0008) 58%,color-mix(in srgb,var(--ac) 55%,#000e) 100%)}
+  .amid{margin:0 auto;box-sizing:border-box}
+  .ablk,.arh,.arv{text-align:center}.arh{width:100%;box-sizing:border-box}.arv{width:100%;box-sizing:border-box}.amid>.ablk+.ablk{margin-left:0}
+  .acard>.aname,.acard>.amid,.acard>.aplay{align-self:center}
+  #chTiers{width:clamp(78px,10vw,96px)}#chTiers button{padding:clamp(1px,.6vh,5px) 4px}
+  @media (max-height:520px){#chTiers small{display:none}#chTiers{gap:3px}#chTiers button{padding:4px 2px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -364,9 +426,11 @@
 </script>
 <canvas id="game"></canvas>
 <div class="topright" id="topRight" style="display:none">
-  <div class="coins" id="topCoins"><span class="coin"></span><span id="coinVal">0</span><button class="cplus" data-act="store" aria-label="Get coins">+</button></div>
-  <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M7 19h34v23H7z" fill="#f4efe2" stroke="#111" stroke-width="3"/><path d="M4 7h40l3 12H1z" fill="#e15b55" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M12 7l-3 12M20 7l-1 12M28 7l1 12M36 7l3 12" stroke="#fff" stroke-width="3.5"/><rect x="19" y="27" width="10" height="15" fill="#2d55a8" stroke="#111" stroke-width="2.5"/><rect x="10" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><rect x="32" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><circle cx="26.5" cy="35" r="1.4" fill="#ffd84a"/></svg><span>STORE</span></button>
+  <div class="cashrow"><div class="coins dias" id="topDias"><span class="dia"></span><span id="diaVal">0</span></div><div class="coins" id="topCoins"><span class="coin"></span><span id="coinVal">0</span><button class="cplus" data-act="spin" aria-label="Lucky spin">+</button></div></div>
+  <div class="shoprow"><button class="storebtn spinbtn" id="spinBtn" data-act="spin" aria-label="Lucky spin"><svg viewBox="0 0 48 48" width="38" height="38"><circle cx="24" cy="25" r="19" fill="#d8323a" stroke="#111" stroke-width="3"/><path d="M24 25L24 6A19 19 0 0 1 42 20z" fill="#ffd84a"/><path d="M24 25L42 20A19 19 0 0 1 35 40z" fill="#2d55a8"/><path d="M24 25L35 40A19 19 0 0 1 13 40z" fill="#2a9a4a"/><path d="M24 25L13 40A19 19 0 0 1 6 20z" fill="#7a3ad8"/><circle cx="24" cy="25" r="19" fill="none" stroke="#111" stroke-width="3"/><circle cx="24" cy="25" r="5" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M18 2h12l-6 9z" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/></svg><span>SPIN</span><i class="freetag">FREE</i></button>
+  <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M7 19h34v23H7z" fill="#f4efe2" stroke="#111" stroke-width="3"/><path d="M4 7h40l3 12H1z" fill="#e15b55" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M12 7l-3 12M20 7l-1 12M28 7l1 12M36 7l3 12" stroke="#fff" stroke-width="3.5"/><rect x="19" y="27" width="10" height="15" fill="#2d55a8" stroke="#111" stroke-width="2.5"/><rect x="10" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><rect x="32" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><circle cx="26.5" cy="35" r="1.4" fill="#ffd84a"/></svg><span>STORE</span></button></div>
 </div>
+<button class="bossbtn" id="bossBtn" data-act="bosses" aria-label="Boss fights"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 4C13 4 6 12 6 22c0 6 3 10 7 12v6h22v-6c4-2 7-6 7-12C42 12 35 4 24 4z" fill="#f2ece0" stroke="#111" stroke-width="3"/><path d="M8 12L3 3l10 5M40 12l5-9-10 5" fill="#d8323a" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="16.5" cy="22" rx="5" ry="5.5" fill="#d8323a" stroke="#111" stroke-width="2.5"/><ellipse cx="31.5" cy="22" rx="5" ry="5.5" fill="#d8323a" stroke="#111" stroke-width="2.5"/><path d="M24 27l-3 5h6z" fill="#111"/><path d="M17 40v-5M22 40v-5M27 40v-5M32 40v-5" stroke="#111" stroke-width="2.5"/></svg><span><b>BOSS FIGHTS</b><i>WIN DIAMONDS</i></span></button>
 <button class="profbtn frbtn" id="frBtn" data-act="friends" aria-label="Friends"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="17" cy="16" r="8" fill="#7fd8ff" stroke="#111" stroke-width="3"/><path d="M3 40c0-9 6-14 14-14s14 5 14 14z" fill="#2d55a8" stroke="#111" stroke-width="3"/><circle cx="33" cy="18" r="7" fill="#ffd84a" stroke="#111" stroke-width="3"/><path d="M27 29c2-1 4-1.5 6-1.5 7 0 12 4.5 12 12.5H32" fill="#e15b55" stroke="#111" stroke-width="3"/></svg><span><b>FRIENDS</b><i id="frBadge">0 ONLINE</i></span></button>
 <button class="profbtn" id="profBtn" data-act="profile" aria-label="Profile"><canvas width="128" height="128" data-av="" data-fr=""></canvas><span><b id="profNm">PLAYER</b><i>PROFILE</i></span></button>
 <div class="toast" id="toast"></div>
@@ -388,7 +452,7 @@
 </div></div>
 
 <div id="select" class="ov"><div class="panel">
-  <div class="sel-head"><h2 id="selTitle">CHOOSE YOUR FIGHTER</h2><div class="tabs" id="storeTabs"><button data-tab="fighters">FIGHTERS</button><button data-tab="weapons">WEAPONS</button><button data-tab="power">POWER</button><button data-tab="style">STYLE</button></div><div class="namebox" id="nameBox">YOUR NAME <input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="sel-head"><h2 id="selTitle">CHOOSE YOUR FIGHTER</h2><div class="tabs" id="storeTabs"><button data-tab="fighters">FIGHTERS</button><button data-tab="weapons">WEAPONS</button><button data-tab="power">POWER</button><button data-tab="style">STYLE</button></div><div class="namebox" id="nameBox">YOUR NAME <input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
   <div class="sel-body">
     <div class="sel-left">
       <canvas id="prev" width="400" height="300"></canvas>
@@ -408,11 +472,31 @@
 </div></div>
 
 <div id="weapons" class="ov"><div class="panel">
-  <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
   <div class="tierbar" id="wTiers"></div>
   <div class="grid" id="wGrid"></div>
   <div class="wdetail" id="wDetail"></div>
   <div class="sel-foot"><button class="btn small" data-act="wback">BACK</button><div class="msg" id="wMsg"></div><button class="btn small red" id="wGo" data-act="wgo">EQUIP</button></div>
+</div></div>
+
+<div id="bosses" class="ov"><div class="arwrap">
+  <div class="arhead"><button class="btn small" data-act="bossback">BACK</button><h2 id="bTitle">BOSS FIGHTS</h2><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div></div></div>
+  <div class="arbody"><button class="arr" data-act="bL">&#8249;</button><div class="carousel" id="bGrid"></div><button class="arr" data-act="bR">&#8250;</button></div>
+  <div class="dots" id="bDots"></div>
+  <div class="arfoot">Boss fights are free. Beat a boss to unlock the next one and win diamonds &middot; spend diamonds on EXCLUSIVE fighters and weapons in the store.</div>
+</div></div>
+
+<div id="spin" class="ov"><div class="spinwrap">
+  <div class="arhead"><button class="btn small" data-act="spinback">BACK</button><h2>LUCKY SPIN</h2><div class="cashrow"><div class="coins dias" id="spinDias"><span class="dia"></span><span class="dv">0</span></div><div class="coins" id="spinCoins"><span class="coin"></span><span class="cv">0</span></div></div></div>
+  <div class="spinbody">
+    <div class="wheelbox"><canvas id="wheel" width="520" height="520"></canvas><div class="spinptr" id="spinPtr"></div><div class="wheelhub"></div></div>
+    <div class="spinside">
+      <div class="spinres" id="spinRes"></div>
+      <button class="btn red spingo" id="spinGo" data-act="dospin">SPIN</button>
+      <div class="spinmsg" id="spinMsg"></div>
+      <div class="spinodds">Coins: 50 &ndash; 1,000 &middot; Diamonds: 2 &ndash; 12 &middot; Rare: a free common fighter<br>One free spin every 4 hours &middot; extra spins cost 250 coins</div>
+    </div>
+  </div>
 </div></div>
 
 <div id="arenas" class="ov"><div class="arwrap">
@@ -498,23 +582,22 @@
   <button class="btn small" data-act="setback">BACK</button>
 </div></div>
 
-<div id="help" class="ov"><div class="panel" style="max-width:680px">
-  <h1>HOW TO <span>PLAY</span></h1>
-  <div class="help">
-    <b>Joystick (left side):</b> move. Push <b>up</b> to jump, <b>down</b> to crouch.<br><b>BLOCK</b>: hold the block button (or hold away from the enemy). Down + block guards against low attacks, standing block stops overheads.<br>
-    <b>Double-tap</b> forward to dash, back to dodge.<br>
-    <b>WEAPON / PUNCH</b>: tap repeatedly for combos. <b>Forward +</b> it = lunge attack, <b>Down +</b> it = low attack, in the air = air attack.<br>
-    <b>KICK</b> x2 = kick combo. <b>Back + KICK</b> = high kick. <b>Down + KICK</b> = sweep.<br>
-    <b>Forward + KICK</b> up close = <b>grab &amp; throw</b> (flips the enemy over your head and slams them behind you). While knocked down, <b>hold back</b> to roll away when you get up.<br>
-    <b>POWER</b>: fill the yellow bar by fighting, then unleash your fighter's unique power - every fighter has their own, performed with the weapon they hold.<br><b>EXECUTIONS</b>: win the deciding round and your opponent is left dazed. Tap <b>POWER</b> (it flashes red) to perform your fighter's brutal finisher. All 59 fighters have their own completely different finisher.<br>
-    Guns, bows and bombs fire projectiles and need a moment to reload (watch the ring on the button).<br>
-    Shields reduce damage taken and stop chip damage while blocking.<br><br>
-    <b>Arenas:</b> 7 arenas, from Kochi Harbour (entry 200, reward 400) up to Dubai Kings' Pit (entry 580,000, reward 1M). Both fighters pay the entry fee; the winner gets the reward, the loser loses the entry fee. Higher tables bring tougher CPU fighters. Quitting a match loses your stake. If you ever run out, you get 250 coins to keep fighting.<br>
-    <b>Coins:</b> Spend them in the <b>STORE</b> (the shop icon under your coins): unlock fighters and weapons, buy <b>power upgrades</b> (up to 3 stars: each makes a fighter's power 10% stronger and fills the power bar 10% faster) and new <b>outfit colours</b> for every fighter. There are 59 fighters in six ranks, from Rookie to Legend: the stronger the fighter, the more they cost. A new fighter comes with their signature weapon. Any fighter can equip any weapon you own.<br>Every match is fought on a different stage.<br>
-    <b>Online:</b> type your name, pick your fighter, then one player creates a room (and picks best of 1, 3 or 5 rounds) and the other types the code.<br>
-    <b>Keyboard:</b> WASD move, J punch, K kick, L power, H block
+<div id="help" class="ov"><div class="helpwrap">
+  <div class="arhead"><button class="btn small" data-act="back">BACK</button><h2>HOW TO PLAY</h2><div style="width:80px"></div></div>
+  <div class="hgrid">
+    <div class="hcard"><h3><i>&#127918;</i>MOVE</h3><p><b>Joystick</b> (left): walk. Push <b>up</b> to jump, <b>down</b> to crouch.<br><b>Double-tap</b> forward to dash, back to dodge.</p></div>
+    <div class="hcard"><h3><i>&#128737;</i>BLOCK</h3><p>Hold <b>BLOCK</b> (or hold away from the enemy). <b>Down + block</b> stops low attacks, standing block stops overheads.</p></div>
+    <div class="hcard"><h3><i>&#128074;</i>ATTACK</h3><p><b>PUNCH / WEAPON</b>: tap for combos. <b>Forward +</b> = lunge, <b>Down +</b> = low hit, in the air = air attack.<br><b>KICK</b> x2 = combo, <b>Back + KICK</b> = high kick, <b>Down + KICK</b> = sweep.</p></div>
+    <div class="hcard"><h3><i>&#129340;</i>THROW</h3><p><b>Forward + KICK</b> up close: grab and slam the enemy behind you. When knocked down, <b>hold back</b> to roll away.</p></div>
+    <div class="hcard"><h3><i>&#9889;</i>POWER</h3><p>Fight to fill the <b>yellow bar</b>, then press <b>POWER</b> for your fighter's own special move.</p></div>
+    <div class="hcard"><h3><i>&#128128;</i>FINISHERS</h3><p>Win the last round and the enemy is dazed: tap <b>POWER</b> (flashing red) for your fighter's own cinematic finisher.</p></div>
+    <div class="hcard"><h3><i>&#127967;</i>ARENAS</h3><p>7 arenas, from <b>Kochi Harbour</b> (entry 200, reward 400) to <b>Dubai Kings' Pit</b> (entry 580,000, reward 1M). Both fighters pay the entry fee, the winner gets the reward.</p></div>
+    <div class="hcard"><h3><i>&#128121;</i>BOSS FIGHTS</h3><p>7 giant bosses, <b>free</b> to fight. Beat one to unlock the next. Each win pays <b>diamonds</b> (half on repeat wins).</p></div>
+    <div class="hcard"><h3><i>&#128142;</i>DIAMONDS</h3><p>Spend diamonds on <b>EXCLUSIVE</b> fighters (1,000 &ndash; 10,000) and weapons (500 &ndash; 2,500) in the store.</p></div>
+    <div class="hcard"><h3><i>&#127905;</i>LUCKY SPIN</h3><p>Tap <b>+</b> next to your coins or <b>SPIN</b>: 50 &ndash; 1,000 coins, 2 &ndash; 12 diamonds, or rarely a free fighter. One free spin every 4 hours.</p></div>
+    <div class="hcard"><h3><i>&#128722;</i>STORE</h3><p>Unlock fighters (Rookie to Legend) and weapons, buy <b>power upgrades</b> (3 stars) and outfit colours. Tier tabs help you find them fast.</p></div>
+    <div class="hcard"><h3><i>&#127760;</i>ONLINE</h3><p>Pick your fighter. One player creates a room (best of 1, 3 or 5), the other types the room code.<br><b>Keyboard:</b> WASD move, J punch, K kick, L power, H block.</p></div>
   </div>
-  <button class="btn small" data-act="back">BACK</button>
 </div></div>
 
 <div id="pause" class="ov"><div class="panel">
@@ -536,15 +619,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=fc15ac07b7"></script>
-<script src="sprites.js?v=fc15ac07b7"></script>
-<script src="stages.js?v=fc15ac07b7"></script>
-<script src="data.js?v=fc15ac07b7"></script>
-<script src="looks.js?v=fc15ac07b7"></script>
-<script src="avatars.js?v=fc15ac07b7"></script>
-<script src="avatars_static.js?v=fc15ac07b7"></script>
-<script src="game.js?v=fc15ac07b7"></script>
-<script src="fullscreen.js?v=fc15ac07b7"></script>
+<script src="peerjs.min.js?v=7e14895d6e"></script>
+<script src="sprites.js?v=7e14895d6e"></script>
+<script src="stages.js?v=7e14895d6e"></script>
+<script src="data.js?v=7e14895d6e"></script>
+<script src="looks.js?v=7e14895d6e"></script>
+<script src="avatars.js?v=7e14895d6e"></script>
+<script src="avatars_static.js?v=7e14895d6e"></script>
+<script src="game.js?v=7e14895d6e"></script>
+<script src="fullscreen.js?v=7e14895d6e"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
