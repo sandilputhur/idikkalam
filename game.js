@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v5.4 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.5 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -3591,16 +3591,106 @@ for (const C of CHARS) if (EXMAP[C.id]) C.ex = EXMAP[C.id];
 let RALPHA = 1;
 // Cinematic camera, a pure function of the execution clock (identical on host and guest).
 // yaw = how far the camera has orbited round the fighters, z = zoom, roll = dutch tilt, m = focus between winner (0) and victim (1), h = focus height
+// Each finisher has its own shot plan. A key is [time, yaw, zoom, roll, focus (0 winner .. 1 victim), focus height, cut?]:
+// with cut set the camera holds the previous framing and jumps to this one at that frame (a hard cut, like a film edit).
+const SHOTS = {
+  orbit: (k, L) => [[0, 0, 1.05, 0, .5, 105], [24, .32, 1.22, -.028, .42, 120], [k - 10, .5, 1.34, -.04, .6, 132], [k - 1, -.2, 1.66, .04, .86, 150],
+    [k + 16, -.28, 1.52, .03, .82, 140], [Math.max(k + 46, L - 66), -.06, 1.12, .008, .6, 115], [L, 0, 1.0, 0, .5, 100]],
+  crash: (k, L) => [[0, 0, 1.0, 0, .5, 105], [k - 12, .18, 1.16, -.02, .5, 115], [k - 2, .22, 1.22, -.025, .55, 118], [k - 1, -.15, 2.1, .06, .93, 158, 1],
+    [k + 12, -.2, 1.92, .045, .9, 152], [k + 34, -.1, 1.36, .02, .75, 130], [Math.max(k + 64, L - 50), .05, 1.15, 0, .6, 115], [L, 0, 1.02, 0, .5, 100]],
+  hero: (k, L) => [[0, .12, 1.5, .03, .1, 165], [k - 14, .28, 1.62, .05, .2, 170], [k - 1, -.25, 1.8, -.05, .88, 150, 1], [k + 20, -.3, 1.62, -.04, .85, 145],
+    [Math.max(k + 52, L - 62), .18, 1.55, .04, .08, 168, 1], [L, .12, 1.42, .025, .1, 160]],
+  dolly: (k, L) => [[0, -.1, .92, 0, .4, 100], [k - 6, .12, 1.45, -.015, .7, 125], [k, .14, 1.62, -.02, .78, 132], [k + 26, .16, 1.66, -.02, .8, 132], [L, .22, 1.8, -.03, .76, 130]],
+  whip: (k, L) => [[0, .55, 1.3, -.03, .18, 125], [k - 16, .62, 1.42, -.035, .22, 128], [k - 15, -.55, 1.42, .035, .8, 130, 1], [k - 2, -.6, 1.52, .04, .82, 132],
+    [k - 1, -.08, 1.9, .07, .92, 148, 1], [k + 20, -.14, 1.72, .05, .88, 140], [Math.max(k + 52, L - 55), 0, 1.1, 0, .55, 110], [L, 0, 1.0, 0, .5, 100]],
+  dutch: (k, L) => [[0, 0, 1.05, .08, .5, 110], [k - 20, .1, 1.25, -.09, .55, 120], [k - 1, .05, 1.45, .1, .75, 130], [k + 6, -.05, 1.8, -.12, .86, 142],
+    [k + 30, 0, 1.5, .06, .75, 130], [L, 0, 1.1, -.03, .5, 105]],
+  sky: (k, L) => [[0, 0, .95, 0, .5, 110], [k - 20, .15, .86, -.03, .62, 115], [k - 1, .2, .95, -.04, .86, 120], [k, -.1, 1.55, .06, .9, 140, 1],
+    [k + 30, -.15, 1.32, .04, .8, 125], [L, 0, 1.0, 0, .5, 100]],
+  reveal: (k, L) => [[0, 0, 2.05, 0, 0, 178], [22, .05, 1.98, -.01, .02, 174], [k - 20, .1, 1.0, 0, .5, 110], [k - 1, .12, .95, 0, .55, 108],
+    [k, -.08, 1.62, .05, .9, 140, 1], [k + 28, -.1, 1.42, .03, .85, 132], [L, 0, 1.05, 0, .5, 105]],
+  spin: (k, L) => [[0, -.65, 1.2, 0, .4, 115], [k - 10, 0, 1.42, -.03, .62, 126], [k + 10, .62, 1.62, .03, .8, 136], [k + 40, .9, 1.42, .02, .7, 125], [L, .4, 1.1, 0, .5, 105]],
+  stutter: (k, L) => {
+    const A = [[.42, 1.5, -.04, .28, 130], [-.45, 1.72, .05, .86, 142], [0, 2.05, 0, .95, 160], [.25, 1.32, .03, .6, 122]], K = [[0, 0, 1.05, 0, .5, 108], [k - 40, .1, 1.15, 0, .5, 112]];
+    for (let i = 0, t = k - 36; t < k + 20; t += 9, i++) { const a = A[i % 4]; K.push([t, a[0], a[1], a[2], a[3], a[4], 1], [t + 8, a[0] * 1.1, a[1] + .1, a[2] * 1.3, a[3], a[4]]); }
+    K.push([k + 20, -.1, 1.9, .05, .9, 150, 1], [Math.max(k + 56, L - 50), 0, 1.15, 0, .6, 112], [L, 0, 1.0, 0, .5, 100]); return K;
+  }
+};
+// [shot, impact frame (invert | red | mono | gold | cyan | none), colour grade, track airborne fighters]
+const CAMPLAN = {
+  behead: ['crash', 'red'], bisect: ['whip', 'invert', 'gold'], halve: ['whip', 'invert', 'cyan'], shatter: ['spin', 'mono', 'cold'], incinerate: ['dolly', 'red', 'hell'],
+  explode: ['crash', 'invert', 'hell'], impale: ['hero', 'red'], crush: ['dutch', 'red'], soul: ['spin', 'invert', 'noir'], lightning: ['hero', 'invert', 'cold'],
+  abyss: ['dolly', 'red', 'hell'], melt: ['dolly', 'mono', 'toxic'], heart: ['crash', 'red'], swarm: ['spin', 'mono', 'noir'], groundpound: ['dutch', 'red'],
+  guillotine: ['whip', 'invert', 'gold'], cauldron: ['reveal', 'red', 'warm'], arrows: ['stutter', 'none'], stabfrenzy: ['stutter', 'red'], headshot: ['crash', 'mono', 'noir'],
+  xcut: ['whip', 'invert', 'cyan'], necksnap: ['crash', 'mono', 'noir'], headpop: ['crash', 'red'], piledriver: ['sky', 'invert', '', 1], javelin: ['whip', 'red', 'gold'],
+  sixshooter: ['stutter', 'mono', 'warm'], palms: ['stutter', 'gold', 'gold'], anchor: ['sky', 'red', 'cold', 1], gas: ['dolly', 'mono', 'toxic'], iaido: ['reveal', 'invert', 'noir'],
+  frostbite: ['spin', 'mono', 'cold'], quicksand: ['dolly', 'red', 'warm'], magicbox: ['reveal', 'invert'], maul: ['dutch', 'red', 'hell'], overload: ['spin', 'invert', 'cyan'],
+  sunbeam: ['hero', 'gold', 'gold'], skydrop: ['sky', 'invert', '', 1], abduct: ['sky', 'cyan', 'toxic', 1], lasergrid: ['stutter', 'red', 'cyan'], trophy: ['hero', 'red', 'hell'],
+  pumpkin: ['dutch', 'red', 'warm'], icicle: ['spin', 'mono', 'cold'], devour: ['crash', 'red', 'hell'], clones: ['stutter', 'invert', 'noir'], drain: ['dolly', 'red', 'hell'],
+  rockclap: ['dutch', 'invert', 'warm'], bigfoot: ['hero', 'red'], doll: ['reveal', 'mono', 'noir'], shadow: ['dolly', 'invert', 'noir'], press: ['dutch', 'red'],
+  petrify: ['spin', 'mono', 'noir'], boneout: ['crash', 'invert', 'toxic'], gore: ['sky', 'red', '', 1], holysword: ['hero', 'gold', 'gold'], dice: ['stutter', 'red'],
+  drown: ['dolly', 'mono', 'cold'], erase: ['reveal', 'invert', 'noir'], coil: ['spin', 'gold', 'cyan'], orbital: ['reveal', 'invert', 'cyan']
+};
+const SHOTCACHE = {};
+function shotKeys(name, k, L) {
+  const id = name + k + '|' + L; if (SHOTCACHE[id]) return SHOTCACHE[id];
+  const K = (SHOTS[name] || SHOTS.orbit)(k, L).map(a => a.slice());
+  for (let i = 1; i < K.length; i++) K[i][0] = Math.max(K[i][0], K[i - 1][0] + 1);   // keep times increasing whatever k is
+  K[K.length - 1][0] = Math.max(K[K.length - 1][0], L); return (SHOTCACHE[id] = K);
+}
+// Cinematic camera, a pure function of the execution clock (identical on host and guest).
+// yaw = how far the camera has orbited round the fighters, z = zoom, roll = dutch tilt, m = focus between winner (0) and victim (1), h = focus height
 function execCam() {
   const E = G.exec; if (!E || !['exec', 'roundEnd', 'over'].includes(G.phase)) return null;
-  const X = EX[E.k], L = X.len, k = X.key || 60;
+  const X = EX[E.k], L = X.len, k = X.key || 60, plan = CAMPLAN[E.k] || ['orbit', 'red'];
   const t = G.phase === 'exec' ? clamp(E.t - 1 + RALPHA, 0, L) : L;
-  const keys = [[0, 0, 1.05, 0, .5, 105], [24, .32, 1.22, -.028, .42, 120], [k - 10, .5, 1.34, -.04, .6, 132], [k - 1, -.2, 1.66, .04, .86, 150],
-    [k + 16, -.28, 1.52, .03, .82, 140], [Math.max(k + 46, L - 66), -.06, 1.12, .008, .6, 115], [L, 0, 1.0, 0, .5, 100]];
-  let i = 1; while (i < keys.length - 1 && t > keys[i][0]) i++;
-  const a = keys[i - 1], b = keys[i], q = eIO(clamp((t - a[0]) / Math.max(1, b[0] - a[0]), 0, 1)), L2 = j => lerp(a[j], b[j], q);
-  const w = G.f[E.w], v = G.f[1 - E.w], yaw = L2(1), side = Math.sign(v.x - w.x) || 1;
-  return { yaw: yaw * side, z: L2(2) * (X.zoom || 1), roll: L2(3) * side, fx: lerp(w.x, v.x, L2(4)), h: L2(5), t, L };
+  const keys = shotKeys(plan[0], k, L);
+  let i = 1; while (i < keys.length - 1 && t >= keys[i][0]) i++;
+  const a = keys[i - 1], b = keys[i], q = b[6] ? (t >= b[0] ? 1 : 0) : eIO(clamp((t - a[0]) / Math.max(1, b[0] - a[0]), 0, 1)), L2 = j => lerp(a[j], b[j], q);
+  const w = G.f[E.w], v = G.f[1 - E.w], yaw = L2(1), side = Math.sign(v.x - w.x) || 1, m = L2(4);
+  let h = L2(5);
+  if (plan[3]) h += clamp(-(m < .5 ? w.y : v.y) * .85, 0, 1500) / .55;   // follow the fighter in focus up into the air
+  return { yaw: yaw * side, z: L2(2) * (X.zoom || 1), roll: L2(3) * side, fx: lerp(w.x, v.x, m), h, t, L, k, plan };
+}
+// screen effects on top of the finisher: colour grade, speed lines, zoom blur and a 3-frame "impact frame" on the killing blow
+const GRADES = { hell: ['overlay', '#ff2a10', .34], cold: ['overlay', '#3a8cff', .32], gold: ['overlay', '#ffc23a', .3], toxic: ['overlay', '#5aff3a', .26],
+  warm: ['overlay', '#ff9a3a', .28], cyan: ['overlay', '#20e8ff', .26], noir: ['saturation', '#808080', .72] };
+const IMPC = { red: '#ff1020', gold: '#ffc020', cyan: '#00e0ff' };
+function drawCineFx(C) {
+  const E = G.exec; if (!E || G.phase !== 'exec') return;
+  const t = C.t, k = C.k, L = C.L, [shot, imp, grade] = C.plan, tk = t - k;
+  ctx.save();
+  const gr = GRADES[grade];
+  if (gr) { ctx.globalCompositeOperation = gr[0]; ctx.globalAlpha = gr[2] * clamp(t / 20, 0, 1) * clamp((L - t) / 20, 0, 1); ctx.fillStyle = gr[1]; ctx.fillRect(0, 0, VW, VH); }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  // zoom blur: the frame smeared outward from the centre for a moment as the blow lands
+  if (tk >= -2 && tk < 10) {
+    const s = 1 - clamp((tk + 2) / 12, 0, 1), cw = cv.width, ch = cv.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter';
+    for (let j = 1; j <= 3; j++) { const sc = 1 + .025 * j * s; ctx.globalAlpha = .1 * s; ctx.drawImage(cv, cw / 2 * (1 - sc), ch / 2 * (1 - sc), cw * sc, ch * sc); }
+    ctx.setTransform(DPR * SC, 0, 0, DPR * SC, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // speed lines rushing into the focus point
+  if (tk >= -8 && tk < 14) {
+    const r = srand(E.seed + (t | 0)), a = tk < 0 ? (tk + 8) / 8 : 1 - tk / 14, cx = VW / 2, cy = VH * .48, R0 = Math.max(VW, VH) * .75;
+    ctx.strokeStyle = imp === 'invert' || imp === 'mono' ? '#fff' : (IMPC[imp] || '#fff'); ctx.lineCap = 'round';
+    for (let j = 0; j < 46; j++) {
+      const ang = r() * 6.283, inner = R0 * (.3 + r() * .25); ctx.globalAlpha = a * (.35 + r() * .5); ctx.lineWidth = 1.5 + r() * 4.5;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * R0, cy + Math.sin(ang) * R0); ctx.lineTo(cx + Math.cos(ang) * inner, cy + Math.sin(ang) * inner); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // impact frame: the picture goes negative / single-colour for three frames
+  if (imp !== 'none' && tk >= 0 && tk < 3) {
+    if (imp === 'invert') { ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); }
+    else { ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, VW, VH);
+      if (imp !== 'mono') { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = IMPC[imp]; ctx.fillRect(0, 0, VW, VH); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = imp === 'mono' ? .2 : .08; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); }
+  }
+  // film cut flash: one bright frame whenever the shot plan hard-cuts
+  const K = shotKeys(shot, k, L);
+  for (const key of K) if (key[6] && t >= key[0] && t < key[0] + 1.2 && Math.abs(key[0] - k) > 1) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .18; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); }
+  ctx.restore();
 }
 const SBLUR = { src: null, c: null };
 function stageBlurred(im) {
@@ -3904,7 +3994,7 @@ function renderScene() {
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, VW, VH);
   }
-  if (CAM) drawLetterbox(CAM);
+  if (CAM) { drawCineFx(CAM); drawLetterbox(CAM); }
   const cine = CAM && G.phase === 'exec';
   if (G.mode !== 'demo') { if (!cine) { drawHUD(); drawPads(); } drawBanners(); }
 }
@@ -4766,7 +4856,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.4' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.5' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
