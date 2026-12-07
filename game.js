@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v5.7.1 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.8 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -108,8 +108,8 @@ const ownsSkin = (i, k) => k === 0 || (PROF.skins[CHARS[i].id] || []).includes(k
 const upCost = (i, lvl) => Math.round([500, 1200, 2500][lvl] * (1 + CHARS[i].base / 10000) / 50) * 50;
 const SKIN_PRICE = 300;
 // arenas: [name, reward, CPU level, stage used for the card art, entry fee]. Both players pay the entry fee; the winner gets the reward.
-const TABLES = [['Kochi Harbour', 400, 0, 30, 200], ['Alappuzha Backwaters', 5000, 0, 19, 2600], ['Kottayam Market', 20000, 1, 39, 11000],
-  ['Thrissur Grounds', 100000, 1, 6, 55000], ['Bengaluru Underground', 250000, 2, 50, 140000], ['Mumbai Arena', 500000, 2, 26, 280000], ['Dubai Kings\' Pit', 1000000, 3, 47, 580000]];
+const TABLES = [['Kochi Harbour', 400, 0, 21, 200], ['Alappuzha Backwaters', 5000, 0, 25, 2600], ['Kottayam Market', 20000, 1, 15, 11000],
+  ['Thrissur Grounds', 100000, 1, 0, 55000], ['Bengaluru Underground', 250000, 2, 7, 140000], ['Mumbai Arena', 500000, 2, 10, 280000], ['Dubai Kings\' Pit', 1000000, 3, 28, 580000]];
 const ACOL = ['#e8742a', '#17a59a', '#2d5ad8', '#2a9a4a', '#7a3ad8', '#d8323a', '#c89a1e'];
 const arenaParts = T => { const n = TABLES[T][0], i = n.indexOf(' '); return [n.slice(0, i).toUpperCase(), n.slice(i + 1).toUpperCase()]; };
 const arenaImg = T => { const st = (window.STAGES || [])[TABLES[T][3]]; return st ? 'img/bg/' + st.f : ''; };
@@ -1736,16 +1736,18 @@ function pickStage() {
   lastStage = s; return s;
 }
 // background images are 1800x800 with the floor line at 75% height; drawn in screen space with mild parallax
+const stCur = () => G && (window.STAGES || [])[((G.stage % (window.STAGES || []).length) + (window.STAGES || []).length) % ((window.STAGES || []).length || 1)];
+const stFy = () => { const S = stCur(); return S && S.fy ? S.fy : .75; };
 function drawStage(sx, sy, C) {
   const im = stageImg(G.stage); if (!im || !im.complete || !im.naturalWidth) return false;
   if (C) {   // cinematic: background slides at its own depth as the camera orbits, softly out of focus
-    const z = 1.2 * (1 + (C.z - 1) * .4), W2 = 1800 * z, H2 = 800 * z;
+    const z = 1.2 * (1 + (C.z - 1) * .4), W2 = 1800 * z, H2 = W2 * im.naturalHeight / im.naturalWidth, fy = stFy();
     const off = C.fx * .3 + Math.sin(C.yaw) * 620;
-    ctx.drawImage(stageBlurred(im), VW / 2 - off * z - W2 / 2 + sx * .5, FLOOR - 600 * z + (C.h - 100) * C.z * .35 + sy * .5, W2, H2);
+    ctx.drawImage(stageBlurred(im), VW / 2 - off * z - W2 / 2 + sx * .5, FLOOR - H2 * fy + (C.h - 100) * C.z * .35 + sy * .5, W2, H2);
     return true;
   }
   const z = 1.15 * (1 + (G.cam.z - 1) * .35), iw = im.naturalWidth, ih = im.naturalHeight, k = z * 1800 / iw;
-  ctx.drawImage(im, VW / 2 - G.cam.x * .3 * z - iw * k / 2 + sx * .5, FLOOR - ih * .75 * k + sy * .5, iw * k, ih * k);
+  ctx.drawImage(im, VW / 2 - G.cam.x * .3 * z - iw * k / 2 + sx * .5, FLOOR - ih * stFy() * k + sy * .5, iw * k, ih * k);
   return true;
 }
 function drawPools() {
@@ -3699,8 +3701,8 @@ function drawCineFx(C) {
 const SBLUR = { src: null, c: null };
 function stageBlurred(im) {
   if (SBLUR.src === im.src && SBLUR.c) return SBLUR.c;
-  const c = document.createElement('canvas'); c.width = 900; c.height = 400;
-  const x = c.getContext('2d'); x.filter = 'blur(2.5px) brightness(.8) saturate(.9)'; x.drawImage(im, 0, 0, 900, 400);
+  const c = document.createElement('canvas'); c.width = 900; c.height = Math.round(900 * im.naturalHeight / im.naturalWidth);
+  const x = c.getContext('2d'); x.filter = 'blur(2.5px) brightness(.8) saturate(.9)'; x.drawImage(im, 0, 0, c.width, c.height);
   SBLUR.src = im.src; SBLUR.c = c; return c;
 }
 // depth: as the camera orbits, the fighter nearer the lens grows and the far one shrinks (scaled about their feet)
@@ -3906,8 +3908,42 @@ function fighterAlpha(f) {
   if (f.state === 'attack' && f.move === 'sp_phantom') { const su = frameData(f).su; if (f.t >= su && f.t < su + 12) return .45; }
   return 1;
 }
-function drawWorldActors(ink, Js) {
+// ---------------------------------------------------------------- v5.8 scene lighting on the fighters
+const LIT = { c: null, x: null, r: null, rx: null };
+function litActors(ink, Js) {
+  const S = stCur();
+  if (ink || !S || !S.amb) { drawWorldActors(ink, Js); return; }
+  const W = cv.width, H = cv.height;
+  if (!LIT.c) { LIT.c = document.createElement('canvas'); LIT.x = LIT.c.getContext('2d'); LIT.r = document.createElement('canvas'); LIT.rx = LIT.r.getContext('2d'); }
+  if (LIT.c.width !== W || LIT.c.height !== H) { LIT.c.width = W; LIT.c.height = H; LIT.r.width = W >> 1; LIT.r.height = H >> 1; }
+  const L = LIT.x, main = ctx, m = main.getTransform();
+  L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(0, 0, W, H);
+  L.setTransform(m); ctx = L;
+  try { drawWorldActors(ink, Js, 'actors'); } finally { ctx = main; }
+  L.setTransform(1, 0, 0, 1, 0, 0);
+  const ex = G.exec ? .55 : 1;                       // finishers already have their own dark grade: go lighter
+  const fl = S.fire ? 1 + Math.sin(G.frame * .21) * .35 + Math.sin(G.frame * .53 + 1) * .2 : 1;
+  // 1. scene darkness and ambient colour, only where a fighter is
+  L.globalCompositeOperation = 'source-atop';
+  if (S.dk > 0) { L.globalAlpha = S.dk * ex; L.fillStyle = '#05030a'; L.fillRect(0, 0, W, H); }
+  L.globalAlpha = S.ta * ex * (S.fire ? .8 + .2 * fl : 1); L.fillStyle = S.amb; L.fillRect(0, 0, W, H);
+  // 2. rim light: the edge of each body that faces the scene's main light, in the light's colour
+  const R = LIT.r, RX = LIT.rx, rw = R.width, rh = R.height, dx = -(S.lx || 0) * 2.2, dy = 2.2;
+  RX.globalCompositeOperation = 'source-over'; RX.globalAlpha = 1; RX.clearRect(0, 0, rw, rh); RX.drawImage(LIT.c, 0, 0, rw, rh);
+  RX.globalCompositeOperation = 'source-in'; RX.fillStyle = S.key; RX.fillRect(0, 0, rw, rh);
+  RX.globalCompositeOperation = 'destination-out'; RX.drawImage(LIT.c, dx, dy, rw, rh);
+  L.globalCompositeOperation = 'source-atop'; L.globalAlpha = Math.min(1, (.5 + S.dk) * fl) * ex; L.drawImage(R, 0, 0, W, H);
+  L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1;
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.drawImage(LIT.c, 0, 0); main.restore();
+  // 3. ground mist in the scene's colour round the feet, so bodies sink into the floor instead of floating on it
+  ctx.save();
+  const g = ctx.createLinearGradient(0, -70, 0, 30); g.addColorStop(0, S.fog + '00'); g.addColorStop(.75, S.fog + '30'); g.addColorStop(1, S.fog + '00');
+  ctx.fillStyle = g; ctx.fillRect(-STAGE - 900, -70, STAGE * 2 + 1800, 100); ctx.restore();
+  drawWorldActors(ink, Js, 'fx');
+}
+function drawWorldActors(ink, Js, part) {
   const mirror = G.f[0].ch === G.f[1].ch;
+  if (part !== 'fx') {
   for (const f of G.f) for (const g of f.ghosts) drawFighter(g, g.J, { ink, alpha: g.a * .6, tint: mirror && f.idx === 1 });
   let order = [0, 1];
   if (G.exec) order = [1 - G.exec.w, G.exec.w];
@@ -3931,6 +3967,8 @@ function drawWorldActors(ink, Js) {
   }
   if (G.exec && EX[G.exec.k].front) EX[G.exec.k].front(G.exec, G.f[1 - G.exec.w], G.f[G.exec.w]);
   if (G.pull) { const a = G.f[G.pull.a], d = G.f[G.pull.d]; drawChain(d.x, d.y - 130, a, ink); }
+  }
+  if (part === 'actors') return;
   for (const f of G.f) drawTrail(f, ink);
   for (const p of G.proj) drawProj(p, ink);
   drawParts(ink);
@@ -3983,13 +4021,15 @@ function renderScene() {
       ctx.fillStyle = '#7fb3ad'; ctx.fillRect(-STAGE - 800, -1, STAGE * 2 + 1600, 2.5);
     }
     drawPools();
+    const S0 = stCur(), sh = S0 && S0.dk != null ? .34 + S0.dk * .6 : .3;
     for (const f of G.f) {
-      const s = clamp(1 + f.y / 500, .3, 1);
-      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(f.x, 3, 62 * s, 10 * s, 0, 0, 7); ctx.fill();
+      const s = clamp(1 + f.y / 500, .3, 1), sz = f.sz || 1, lx = S0 && S0.lx ? -S0.lx * 14 : 0;
+      ctx.fillStyle = `rgba(0,0,0,${sh * .55 * s})`; ctx.beginPath(); ctx.ellipse(f.x + lx, 4, 86 * s * sz, 15 * s, 0, 0, 7); ctx.fill();   // soft outer shadow
+      ctx.fillStyle = `rgba(0,0,0,${sh * s})`; ctx.beginPath(); ctx.ellipse(f.x, 3, 52 * s * sz, 8 * s, 0, 0, 7); ctx.fill();               // contact shadow
     }
   }
   drawZones(ink);
-  drawWorldActors(ink, Js);
+  litActors(ink, Js);
   ctx.restore();
   if (FLASH > 0) { const fa = clamp(FLASH / 12, 0, 1); ctx.fillStyle = `rgba(255,255,255,${.7 * fa * fa})`; ctx.fillRect(0, 0, VW, VH); }
   if (IMPACT > 0) { const vg2 = ctx.createRadialGradient(VW / 2, VH * .5, VH * .18, VW / 2, VH * .5, VW * .62); vg2.addColorStop(0, 'rgba(0,0,0,0)'); vg2.addColorStop(1, `rgba(10,0,4,${.7 * IMPACT})`); ctx.fillStyle = vg2; ctx.fillRect(0, 0, VW, VH); }
@@ -4559,10 +4599,10 @@ document.addEventListener('click', e => {
 });
 // ---------------------------------------------------------------- v5.7 boss fights: 7 giant bosses, free to fight, pay out diamonds
 // [boss name, title, fighter it is built on, health, power x, size, diamonds for the first win (half on later wins), weapon, stage, colour]
-const BOSSES = [['GHATAK', 'The Butcher', 'headsman', 210, 1.12, 1.1, 100, 13, 12, '#b8322a'], ['KALLAN', 'Living Mountain', 'granite', 250, 1.18, 1.16, 200, 14, 3, '#8a7a5a'],
-  ['RAKTHA', 'The Blood Lord', 'vlad', 270, 1.24, 1.12, 350, 2, 41, '#8e1f2a'], ['AGNI', 'Dragon King', 'drakon', 300, 1.3, 1.16, 500, 51, 47, '#e8742a'],
-  ['SAMUDRA', 'Terror of the Deep', 'leviathan', 330, 1.36, 1.18, 750, 52, 19, '#1f8a9a'], ['PRALAYA', 'The Burning End', 'ifrit', 360, 1.42, 1.18, 1000, 54, 50, '#ff5a1a'],
-  ['OMEGA PRIME', 'Final Boss', 'omega', 420, 1.5, 1.22, 1500, 53, 26, '#ffd84a']].map((b, i) => ({ i, name: b[0], title: b[1], ch: Math.max(0, CHARS.findIndex(C => C.id === b[2])),
+const BOSSES = [['GHATAK', 'The Butcher', 'headsman', 210, 1.12, 1.1, 100, 13, 23, '#b8322a'], ['KALLAN', 'Living Mountain', 'granite', 250, 1.18, 1.16, 200, 14, 14, '#8a7a5a'],
+  ['RAKTHA', 'The Blood Lord', 'vlad', 270, 1.24, 1.12, 350, 2, 13, '#8e1f2a'], ['AGNI', 'Dragon King', 'drakon', 300, 1.3, 1.16, 500, 51, 3, '#e8742a'],
+  ['SAMUDRA', 'Terror of the Deep', 'leviathan', 330, 1.36, 1.18, 750, 52, 33, '#1f8a9a'], ['PRALAYA', 'The Burning End', 'ifrit', 360, 1.42, 1.18, 1000, 54, 18, '#ff5a1a'],
+  ['OMEGA PRIME', 'Final Boss', 'omega', 420, 1.5, 1.22, 1500, 53, 30, '#ffd84a']].map((b, i) => ({ i, name: b[0], title: b[1], ch: Math.max(0, CHARS.findIndex(C => C.id === b[2])),
   hp: b[3], pow: b[4], sz: b[5], dia: b[6], wp: b[7], stage: b[8], col: b[9] }));
 const bossOpen = i => i === 0 || (PROF.bossW[i - 1] || 0) > 0;
 function applyBoss(f, bi) {
@@ -5033,7 +5073,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.7.1' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.8' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
