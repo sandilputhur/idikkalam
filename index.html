@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = '7e14895d6e'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'db4534740e'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -410,6 +410,14 @@
   .acard>.aname,.acard>.amid,.acard>.aplay{align-self:center}
   #chTiers{width:clamp(78px,10vw,96px)}#chTiers button{padding:clamp(1px,.6vh,5px) 4px}
   @media (max-height:520px){#chTiers small{display:none}#chTiers{gap:3px}#chTiers button{padding:4px 2px;font-size:10px}}
+  .bcard .ablk.bport{flex:.8}
+  .bstats{flex:1.15 !important}
+  .bsts{flex:1;display:flex;align-items:stretch}
+  .bst{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 0}
+  .bst+.bst{border-left:1px solid #ffffff22}
+  .bst i{font-style:normal;font-size:calc(var(--cw) * .03);line-height:1}
+  .bst b{font-family:"Arial Black",Arial,sans-serif;font-size:calc(var(--cw) * .036);line-height:1.1;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap}
+  .bst span{font-family:Arial,sans-serif;font-weight:bold;font-size:calc(var(--cw) * .019);color:#bbb;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -619,15 +627,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=7e14895d6e"></script>
-<script src="sprites.js?v=7e14895d6e"></script>
-<script src="stages.js?v=7e14895d6e"></script>
-<script src="data.js?v=7e14895d6e"></script>
-<script src="looks.js?v=7e14895d6e"></script>
-<script src="avatars.js?v=7e14895d6e"></script>
-<script src="avatars_static.js?v=7e14895d6e"></script>
-<script src="game.js?v=7e14895d6e"></script>
-<script src="fullscreen.js?v=7e14895d6e"></script>
+<script src="peerjs.min.js?v=db4534740e"></script>
+<script src="sprites.js?v=db4534740e"></script>
+<script src="stages.js?v=db4534740e"></script>
+<script src="data.js?v=db4534740e"></script>
+<script src="looks.js?v=db4534740e"></script>
+<script src="avatars.js?v=db4534740e"></script>
+<script src="avatars_static.js?v=db4534740e"></script>
+<script src="game.js?v=db4534740e"></script>
+<script src="fullscreen.js?v=db4534740e"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
