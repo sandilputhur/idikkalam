@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v5.3 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.4 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -64,7 +64,7 @@ function loadProf() {
   try { PROF = JSON.parse(localStorage.getItem(PKEY)); } catch (e) { PROF = null; }
   if (!PROF || typeof PROF.coins !== 'number') PROF = { coins: 300, chars: ['brawler'], weps: [0], equip: { brawler: -1 }, sel: 0, wins: 0, played: 0 };
   if (!PROF.name) PROF.name = 'PLAYER'; if (!PROF.name2) PROF.name2 = 'PLAYER 2';
-  PROF.up = PROF.up || {}; PROF.skins = PROF.skins || {}; PROF.skin = PROF.skin || {}; if (![1, 3, 5].includes(PROF.rounds)) PROF.rounds = 3; if (!(PROF.table >= 0 && PROF.table < 11)) PROF.table = 0;
+  PROF.up = PROF.up || {}; PROF.skins = PROF.skins || {}; PROF.skin = PROF.skin || {}; if (![1, 3, 5].includes(PROF.rounds)) PROF.rounds = 3; if (!(PROF.table >= 0 && PROF.table < 7)) PROF.table = 0;
   if (typeof PROF.music !== 'number') PROF.music = 40; if (typeof PROF.sfx !== 'number') PROF.sfx = 80;
   if (PROF.sel >= CHARS.length) PROF.sel = 0;
   PROF.avs = PROF.avs || []; PROF.frs = PROF.frs || []; PROF.renames = PROF.renames || 0; if (typeof PROF.frame !== 'string') PROF.frame = '';
@@ -105,15 +105,15 @@ const skinOf = i => PROF.skin[CHARS[i].id] || 0;
 const ownsSkin = (i, k) => k === 0 || (PROF.skins[CHARS[i].id] || []).includes(k);
 const upCost = (i, lvl) => Math.round([500, 1200, 2500][lvl] * (1 + CHARS[i].base / 10000) / 50) * 50;
 const SKIN_PRICE = 300;
-// betting tables: [name, pot, CPU level]. Both sides stake half the pot; the winner takes the whole pot.
-// [arena name, pot, CPU level, stage used for the card art]
-const TABLES = [['Kochi Harbour', 500, 0, 30], ['Kozhikode Beach', 1000, 0, 31], ['Thrissur Grounds', 1500, 1, 6], ['Chennai Docks', 2000, 1, 32], ['Bengaluru Underground', 3000, 1, 50],
-  ['Hyderabad Rooftops', 4000, 2, 27], ['Kolkata Ironworks', 6000, 2, 29], ['Delhi Royal Court', 8000, 2, 48], ['Mumbai Arena', 10000, 2, 26], ['Dubai Kings\' Pit', 15000, 2, 47], ['Million Colosseum', 1000000, 3, 34]];
+// arenas: [name, reward, CPU level, stage used for the card art, entry fee]. Both players pay the entry fee; the winner gets the reward.
+const TABLES = [['Kochi Harbour', 400, 0, 30, 200], ['Alappuzha Backwaters', 5000, 0, 19, 2600], ['Kottayam Market', 20000, 1, 39, 11000],
+  ['Thrissur Grounds', 100000, 1, 6, 55000], ['Bengaluru Underground', 250000, 2, 50, 140000], ['Mumbai Arena', 500000, 2, 26, 280000], ['Dubai Kings\' Pit', 1000000, 3, 47, 580000]];
+const ACOL = ['#e8742a', '#17a59a', '#2d5ad8', '#2a9a4a', '#7a3ad8', '#d8323a', '#c89a1e'];
 const arenaParts = T => { const n = TABLES[T][0], i = n.indexOf(' '); return [n.slice(0, i).toUpperCase(), n.slice(i + 1).toUpperCase()]; };
 const arenaImg = T => { const st = (window.STAGES || [])[TABLES[T][3]]; return st ? 'img/bg/' + st.f : ''; };
 const CPU_NAMES = ['ARJUN', 'RAHUL', 'VIKRAM', 'AKHIL', 'NIKHIL', 'FAHAD', 'JOJU', 'ANAND', 'KIRAN', 'SANJU', 'ROHAN', 'DEV', 'ARAVIND', 'SHAN', 'VINAY', 'MANU', 'ZAYED', 'KABIR'];
 let VSPAID = null;   // table whose stake was paid on the versus screen, before the fight started
-const stakeOf = T => TABLES[T][1] / 2;
+const stakeOf = T => TABLES[T][4];
 const RESCUE = 250;
 function payStake(T) { PROF.coins = Math.max(0, PROF.coins - stakeOf(T)); saveProf(); }
 function rescue() { if (PROF.coins < RESCUE) { PROF.coins = RESCUE; saveProf(); toast('OUT OF COINS? HERE ARE ' + RESCUE + ' TO KEEP FIGHTING'); } }
@@ -395,6 +395,7 @@ function snd(n) {
 }
 
 // ---------------------------------------------------------------- particles / fx
+const COINIMG = new Image(); COINIMG.src = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22f%22%20cx%3D%22.36%22%20cy%3D%22.3%22%20r%3D%22.85%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff7c2%22/%3E%3Cstop%20offset%3D%22.32%22%20stop-color%3D%22%23ffd63d%22/%3E%3Cstop%20offset%3D%22.75%22%20stop-color%3D%22%23eaa312%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b06d08%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffeb8f%22/%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23d9930f%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a4705%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22url%28%23r%29%22%20stroke%3D%22%235a3404%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2223.5%22%20fill%3D%22url%28%23f%29%22%20stroke%3D%22%23a5660a%22%20stroke-width%3D%222%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2219.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff4a8%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%222%202.6%22/%3E%3Cpolygon%20points%3D%2232.0%2C22.0%2034.7%2C29.3%2042.5%2C29.6%2036.4%2C34.4%2038.5%2C41.9%2032.0%2C37.6%2025.5%2C41.9%2027.6%2C34.4%2021.5%2C29.6%2029.3%2C29.3%22%20fill%3D%22%23ffcf2e%22%20stroke%3D%22%239a5a05%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M15%2024%20A19%2019%200%200%201%2028%2013.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.75%22%20stroke-width%3D%223.2%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M56%2034%20A24%2024%200%200%201%2046%2052%22%20fill%3D%22none%22%20stroke%3D%22%235a3404%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
 let PARTS = [], POOLS = [], SHAKE = 0, FLASH = 0, INKF = 0, SHKT = 0, TS = 1, IMPACT = 0;
 const GST = { t: 0, int: 16.7 };
 function fx(ev) {
@@ -502,8 +503,9 @@ function drawParts(ink) {
     } else if (p.k === 'flash') {
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (.5 + k), 0, 7); ctx.fill();
     } else if (p.k === 'coin') {
-      ctx.fillStyle = ink ? INKC : '#ffd84a'; ctx.strokeStyle = ink ? INKC : '#8a5a08'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, 7 * Math.abs(Math.cos(p.t * .3)) + 1, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+      const sx = Math.max(.12, Math.abs(Math.cos(p.t * .3)));
+      if (COINIMG.complete && COINIMG.naturalWidth && !ink) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sx, 1); ctx.drawImage(COINIMG, -11, -11, 22, 22); ctx.restore(); }
+      else { ctx.fillStyle = ink ? INKC : '#ffd84a'; ctx.strokeStyle = ink ? INKC : '#8a5a08'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(p.x, p.y, 7 * sx + 1, 7, 0, 0, 7); ctx.fill(); ctx.stroke(); }
     } else if (p.k === 'text') {
       ctx.globalAlpha = clamp(a * 2, 0, 1); txtW(p.txt, p.x, p.y, 34, col);
     } else if (p.k === 'blood') {
@@ -1248,7 +1250,7 @@ function onNetData(d) {
   if (d.t === 'hello' && NET.role === 'host') {
     if (G && G.mode === 'host') return;
     const T = PROF.table;
-    if ((d.coins | 0) < stakeOf(T)) { try { NET.conn.send({ t: 'nobet', pot: TABLES[T][1] }); } catch (e) {} const c = NET.conn; NET.conn = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 400); netMsg('A player tried to join without enough coins. Still waiting...'); return; }
+    if ((d.coins | 0) < stakeOf(T)) { try { NET.conn.send({ t: 'nobet', pot: stakeOf(T) * 2 }); } catch (e) {} const c = NET.conn; NET.conn = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 400); netMsg('A player tried to join without enough coins. Still waiting...'); return; }
     if ($('vs').classList.contains('show')) return;
     payStake(T); VSPAID = T;
     const ch = clamp(d.ch | 0, 0, CHARS.length - 1), wp = clamp(d.wp | 0, -1, WEAPONS.length - 1), gname = cleanName(d.name);
@@ -3968,7 +3970,7 @@ function drawHUD() {
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 22, 82, 44, 38, 10); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillRect(VW / 2 - 9, 91, 6, 20); ctx.fillRect(VW / 2 + 3, 91, 6, 20);
   } else txt('ONLINE', VW / 2, 90, 13, '#7fd8ff', 'center', 4);
-  if (G.table != null) { const py = G.mode === 'cpu' ? 138 : 112; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 70, py - 13, 140, 26, 10); ctx.fill(); txt('POT ' + cfmt(TABLES[G.table][1]), VW / 2, py, 16, '#ffd84a', 'center', 4); }
+  if (G.table != null) { const py = G.mode === 'cpu' ? 138 : 112; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 70, py - 13, 140, 26, 10); ctx.fill(); txt('REWARD ' + cfmt(TABLES[G.table][1]), VW / 2, py, 16, '#ffd84a', 'center', 4); }
 }
 function drawBanners() {
   const p = G.phase, t = G.phaseT;
@@ -4180,7 +4182,7 @@ function cpuPick(lv, avoid, T) {
     const pool = WEAPONS.filter(w => w.price <= cap).map(w => w.id);
     wp = Math.random() < .15 ? -1 : pool[Math.random() * pool.length | 0];
   }
-  return { ch, wp, up: Math.min(3, lv + (T >= 7 ? 1 : 0)), sk: Math.random() < .5 ? 0 : 1 + (Math.random() * (SKINS.length - 1) | 0) };
+  return { ch, wp, up: Math.min(3, lv + (T >= 4 ? 1 : 0)), sk: Math.random() < .5 ? 0 : 1 + (Math.random() * (SKINS.length - 1) | 0) };
 }
 let LAST = null;
 function startMatch(mode, opts) {
@@ -4214,13 +4216,18 @@ function openTables(mode) {
 function renderTables() {
   const coin = '<span class="coin"></span>';
   $('tGrid').innerHTML = TABLES.map(([n, pot, lv], i) => {
-    const st = pot / 2, ok = PROF.coins >= st, [city, suf] = arenaParts(i);
-    return `<div class="acard ${ok ? '' : 'locked'} ${TSEL.mode === 'online' && PROF.table === i ? 'sel' : ''}" data-table="${i}">
-      <img src="${arenaImg(i)}" alt=""><div class="ashade"></div><div class="anum">${i + 1} / ${TABLES.length}</div>
-      <div class="aname"><span>${city}</span><small>${suf}</small></div>
-      ${TSEL.mode === 'cpu' ? `<div class="acpu">${['EASY', 'NORMAL', 'HARD', 'BOSS'][lv]} CPU</div>` : ''}
-      <div class="apot"><div>ENTRY ${coin}<b>${cfmt(st)}</b></div><div class="win">WIN ${coin}<b>${cfmt(pot)}</b></div></div>
-      ${ok ? '' : `<div class="alock">NEED ${coin} ${cfmt(st)}</div>`}</div>`;
+    const st = stakeOf(i), ok = PROF.coins >= st, [city, suf] = arenaParts(i), bo = TSEL.mode === 'online' ? PROF.rounds : 3;
+    return `<div class="acard ${ok ? '' : 'locked'} ${TSEL.mode === 'online' && PROF.table === i ? 'sel' : ''} ${lv === 3 ? 'boss' : ''}" data-table="${i}" style="--ac:${ACOL[i]}">
+      <div class="atop"><img src="${arenaImg(i)}" alt=""><div class="ashade"></div>
+        ${TSEL.mode === 'cpu' ? `<div class="acpu">${['EASY', 'NORMAL', 'HARD', 'BOSS'][lv]} CPU</div>` : ''}
+        <div class="aname"><span>${city}</span><small>${suf}</small></div></div>
+      <div class="abody">
+        <div class="arew"><div class="arh">REWARD</div><div class="arv">${coin}<b>${fmt(pot)}</b></div></div>
+        <div class="afee">ENTRY FEE <b>${coin}${fmt(st)}</b></div>
+        <div class="arule">BEST OF ${bo} &middot; ${['EASY', 'NORMAL', 'HARD', 'BOSS'][lv]} OPPONENT</div>
+      </div>
+      <div class="aplay">${ok ? 'PLAY' : 'NEED ' + cfmt(st)}</div>
+      ${ok ? '' : '<div class="alockic">&#128274;</div>'}</div>`;
   }).join('');
   $('arDots').innerHTML = TABLES.map((t, i) => `<i data-dot="${i}"></i>`).join('');
   updCoins();
@@ -4249,7 +4256,7 @@ function startCpuTable(T) {
   if (PROF.coins < stakeOf(T)) { toast('YOU NEED ' + cfmt(stakeOf(T)) + ' COINS FOR THIS ARENA'); return; }
   payStake(T); VSPAID = T; PROF.lastT = T; saveProf();
   const lv = TABLES[T][2], me = PROF.sel, opp = cpuPick(lv, me, T), oname = CPU_NAMES[Math.random() * CPU_NAMES.length | 0];
-  const ocoins = Math.round(stakeOf(T) * (T >= 10 ? 1 + Math.random() * 3 : 1.5 + Math.random() * 9) / 50) * 50;
+  const ocoins = Math.round(stakeOf(T) * (T >= 6 ? 1 + Math.random() * 3 : 1.5 + Math.random() * 9) / 50) * 50;
   const oav = randomAv(), stg = pickStage(); { const im = stageImg(stg); if (im && im.decode) im.decode().catch(() => {}); }
   openVS({ T, mode: 'cpu', me: { name: PROF.name, ch: me, coins: PROF.coins, av: [PROF.avatar, PROF.frame] }, opp: { name: oname, ch: opp.ch, coins: ocoins, av: oav },
     start: () => startMatch('cpu', { lv, table: T, p0: pickOf(me), p1: opp, n1: oname, av1: oav, stage: stg }) });
@@ -4261,18 +4268,36 @@ function tweenNum(el, from, to, dur, delay) {
   const tick = now => { const k = clamp((now - t0) / dur, 0, 1), e = 1 - Math.pow(1 - k, 3); el.textContent = cfmt(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(tick); };
   el.textContent = cfmt(from); requestAnimationFrame(tick);
 }
+// coin stream: a chain of coins pours out of the source, curves through the air (each one following the same arc, so they read
+// as one flowing ribbon), swells mid-flight and lands one after another on the target, which bounces with a little sparkle.
 function flyCoins(fromEl, toEl, n, step, onLand) {
   const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, dx = b.left + b.width / 2 - x0, dy = b.top + b.height / 2 - y0;
-  for (let i = 0; i < n; i++) {
-    const c = document.createElement('div'); c.className = 'coin flycoin'; c.style.left = (x0 - 11) + 'px'; c.style.top = (y0 - 11) + 'px'; document.body.appendChild(c);
-    const jx = (Math.random() - .5) * 44, jy = (Math.random() - .5) * 26, lift = 60 + Math.random() * 60;
-    const an = c.animate([
-      { transform: `translate(${jx * .3}px,${jy * .3}px) scale(.3)`, opacity: 0 },
-      { transform: `translate(${jx}px,${jy - 24}px) scale(1.15)`, opacity: 1, offset: .2 },
-      { transform: `translate(${dx * .5 + jx * .5}px,${Math.min(0, dy) * .5 - lift}px) scale(1)`, opacity: 1, offset: .58 },
-      { transform: `translate(${dx}px,${dy}px) scale(.6)`, opacity: .9 }], { duration: 760, delay: i * step, easing: 'cubic-bezier(.45,0,.6,1)', fill: 'both' });
-    an.onfinish = () => { c.remove(); if (onLand) onLand(i); };
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, side = dx >= 0 ? -1 : 1;
+  const cx = x0 + dx * .45 + (-dy / L) * L * .32 * side, cy = y0 + dy * .45 + (dx / L) * L * .32 * side - L * .12;   // bend of the arc
+  const dur = Math.max(520, Math.min(900, L * 1.1)), N = Math.max(8, n), gap = Math.max(26, Math.min(step, 48));
+  let landed = 0;
+  for (let i = 0; i < N; i++) {
+    const c = document.createElement('div'); c.className = 'coin flycoin'; document.body.appendChild(c);
+    const jx = (Math.random() - .5) * 14, jy = (Math.random() - .5) * 10, spin = (Math.random() < .5 ? -1 : 1) * (200 + Math.random() * 260);
+    const t0 = performance.now() + i * gap;
+    const tick = now => {
+      const k = (now - t0) / dur;
+      if (k < 0) { c.style.opacity = 0; requestAnimationFrame(tick); return; }
+      if (k >= 1) {
+        c.remove(); landed++;
+        toEl.classList.remove('cbump'); void toEl.offsetWidth; toEl.classList.add('cbump');
+        if (landed % 3 === 1) { const sp = document.createElement('div'); sp.className = 'csprk'; sp.style.left = x1 + 'px'; sp.style.top = y1 + 'px'; document.body.appendChild(sp); setTimeout(() => sp.remove(), 380); }
+        if (onLand) onLand(i); return;
+      }
+      const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, u = 1 - e;
+      const x = u * u * (x0 + jx) + 2 * u * e * cx + e * e * x1, y = u * u * (y0 + jy) + 2 * u * e * cy + e * e * y1;
+      const sc = k < .15 ? .4 + k / .15 * .8 : k < .6 ? 1.2 + Math.sin((k - .15) / .45 * Math.PI) * .15 : 1.2 - (k - .6) / .4 * .55;
+      c.style.opacity = k < .06 ? k / .06 : 1;
+      c.style.transform = `translate(${x - 15}px,${y - 15}px) rotate(${spin * k}deg) scale(${sc})`;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 }
 const avSan = d => AV.valid(d.av) ? [d.av, AV.validF(d.fr) ? d.fr : ''] : null;
@@ -4283,7 +4308,7 @@ function fillVsSide(id, p) {
 function openVS(cfg) {
   for (const t of VS.tm) clearTimeout(t); VS.tm = [];
   if (G && G.mode !== 'demo') startDemo();
-  VS.cfg = cfg; const T = cfg.T, pot = TABLES[T][1], st = pot / 2, [city, suf] = arenaParts(T);
+  VS.cfg = cfg; const T = cfg.T, pot = TABLES[T][1], st = stakeOf(T), [city, suf] = arenaParts(T);
   $('vsBg').src = arenaImg(T); $('vsArena').innerHTML = `<span>${city}</span><small>${suf}</small>`;
   fillVsSide('vsMe', cfg.me); fillVsSide('vsOpp', cfg.opp);
   const meB = $('vsMe').querySelector('.bal b'), opB = $('vsOpp').querySelector('.bal b');
@@ -4302,7 +4327,7 @@ function openVS(cfg) {
   VS.tm.push(setTimeout(() => { fillVsSide('vsOpp', cfg.opp); opp.classList.remove('spin'); void opp.offsetWidth; opp.classList.add('lock'); obal.style.visibility = 'visible'; snd('heavy'); snd('bell'); frUpdButtons(); }, land));
   VS.tm.push(setTimeout(() => {
     let landed = 0; const per = pot / 24;
-    for (const side of ['vsMe', 'vsOpp']) flyCoins($(side).querySelector('.bal'), $('vsPotBox'), 12, 55, () => { landed++; $('vsPot').textContent = cfmt(Math.min(pot, Math.round(landed * per))); if (landed % 3 === 0) snd('coin'); });
+    for (const side of ['vsMe', 'vsOpp']) flyCoins($(side).querySelector('.bal'), $('vsPotBox'), 14, 38, () => { landed++; $('vsPot').textContent = cfmt(Math.min(pot, Math.round(landed * pot / 28))); if (landed % 3 === 0) snd('coin'); });
     tweenNum(meB, cfg.me.coins + st, cfg.me.coins, 900); tweenNum(opB, cfg.opp.coins + st, cfg.opp.coins, 900);
   }, land + 650));
   VS.tm.push(setTimeout(() => {
@@ -4324,7 +4349,7 @@ function flowLocal() {
 }
 function flowOnline() { openSelect({ mode: 'online', cb: (i) => { PROF.sel = i; saveProf(); resetOnlineUI(); show('online'); }, back: () => show('menu') }); }
 function resetOnlineUI() { $('onChoose').style.display = 'block'; $('onWait').style.display = 'none'; netMsg(''); for (const b of document.querySelectorAll('[data-rounds]')) b.classList.toggle('on', +b.dataset.rounds === PROF.rounds);
-  const T = PROF.table; $('onTable').innerHTML = `TABLE ${T + 1}: <b>${TABLES[T][0].toUpperCase()}</b> · POT <span class="coin" style="width:13px;height:13px;vertical-align:-2px"></span> ${cfmt(TABLES[T][1])} · STAKE ${cfmt(stakeOf(T))}`; }
+  const T = PROF.table; $('onTable').innerHTML = `ARENA ${T + 1}: <b>${TABLES[T][0].toUpperCase()}</b> · REWARD <span class="coin" style="width:13px;height:13px;vertical-align:-2px"></span> ${cfmt(TABLES[T][1])} · ENTRY ${cfmt(stakeOf(T))}`; }
 document.addEventListener('click', e => {
   const tb = e.target.closest('[data-tab]');
   if (tb) { audioInit(); snd('ui'); if (tb.dataset.tab === 'weapons') { if (owns(SEL.idx)) openWeapons(SEL.idx); else toast('UNLOCK THIS FIGHTER FIRST'); } else { SEL.tab = tb.dataset.tab; renderSelect(); } return; }
@@ -4676,7 +4701,8 @@ function awardCoins() {
   const me = G.mode === 'guest' ? 1 : 0, won = G.winner === me, T = G.table;
   const pot = T != null ? TABLES[T][1] : 0, r = won ? pot : 0;
   PROF.coins += r; PROF.played++; if (won) PROF.wins++; saveProf();
-  G.reward = { r, net: won ? pot / 2 : -pot / 2, why: T != null ? TABLES[T][0] + (won ? ' · you take the whole pot' : ' · your stake is gone') : '' };
+  const fee = T != null ? stakeOf(T) : 0;
+  G.reward = { r, net: won ? pot - fee : -fee, why: T != null ? TABLES[T][0] + (won ? ' · reward won' : ' · entry fee lost') : '' };
   return G.reward;
 }
 function checkOver() {
@@ -4695,7 +4721,7 @@ function checkOver() {
       show('result'); frUpdButtons();
       if (rw.r > 0) {
         const cv = $('coinVal'); cv.textContent = cfmt(PROF.coins - rw.r);
-        setTimeout(() => { flyCoins($('resReward'), $('topCoins'), 16, 45, i => { if (i % 4 === 0) snd('coin'); }); tweenNum(cv, PROF.coins - rw.r, PROF.coins, 1300, 450); }, 450);
+        setTimeout(() => { flyCoins($('resReward'), $('topCoins'), 22, 34, i => { if (i % 3 === 0) snd('coin'); }); tweenNum(cv, PROF.coins - rw.r, PROF.coins, 1300, 450); }, 450);
       }
     }
   } else if (res.classList.contains('show') && G.phase !== 'over') hideAll();
@@ -4740,7 +4766,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.3' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.4' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();
