@@ -1,5 +1,5 @@
 'use strict';
-/* IDIKKALAM v5.5 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v5.6 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -3754,9 +3754,9 @@ function drawChain(x, y, o, ink) {
 }
 const cleanName = s => String(s || '').toUpperCase().replace(/[^A-Z0-9 .\-!?_]/g, '').trim().slice(0, 12) || 'PLAYER';
 const fmt = n => Number(n).toLocaleString('en-US');
-// coin amounts: full number below 1 lakh, then half-lakh steps (1 Lakh, 1.5 Lakh ...), then 1M, 1.5M ...
+// coin amounts: the full number (580,000) until 1 million, then 1M, 1.25M ...
 const cfmt = n => { n = Math.floor(+n || 0); const a = Math.abs(n), sg = n < 0 ? '-' : '';
-  if (a < 100000) return sg + fmt(a); if (a < 1000000) return sg + Math.floor(a / 50000) / 2 + ' Lakh'; return sg + Math.floor(a / 500000) / 2 + 'M'; };
+  if (a < 1000000) return sg + fmt(a); return sg + Math.floor(a / 10000) / 100 + 'M'; };
 
 // ---------------------------------------------------------------- world rendering
 const NAMES = { cpu: ['YOU', 'CPU'], local: ['P1', 'P2'], host: ['YOU', 'RIVAL'], guest: ['RIVAL', 'YOU'], demo: ['', ''] };
@@ -4141,9 +4141,18 @@ function openSelect(opts) {
   $('selTitle').textContent = opts.title || 'CHOOSE YOUR FIGHTER';
   renderSelect(); show('select');
 }
+const TIERF = { ch: 'ALL', w: 'ALL' };
+// weapons are ranked by price into the same tier names as fighters
+const WTIERS = [[300, 'ROOKIE', '#9aa0a8'], [600, 'SKILLED', '#5fd34a'], [850, 'VETERAN', '#3aa8ff'], [1100, 'ELITE', '#b06aff'], [1e9, 'LEGEND', '#ff3a4a']];
+const wTierOf = i => i < 0 ? WTIERS[0] : WTIERS.find(t => WEAPONS[i].price <= t[0]);
+function tierBar(el, tiers, cur, count) {
+  el.innerHTML = `<button data-tierf="ALL" class="${cur === 'ALL' ? 'on' : ''}" style="--tc:#ffd84a">ALL<small>${count('ALL')}</small></button>` +
+    tiers.map(t => `<button data-tierf="${t[1]}" class="${cur === t[1] ? 'on' : ''}" style="--tc:${t[2]}">${t[1]}<small>${count(t[1])}</small></button>`).join('');
+}
 function renderSelect() {
   const i = SEL.idx, C = CHARS[i], own = owns(i);
-  $('chGrid').innerHTML = ORDER.map(k => {
+  tierBar($('chTiers'), TIERS, TIERF.ch, n => n === 'ALL' ? ORDER.length : ORDER.filter(k => tierOf(CHARS[k])[1] === n).length);
+  $('chGrid').innerHTML = ORDER.filter(k => TIERF.ch === 'ALL' || tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
     const c = CHARS[k], o = owns(k), tr = tierOf(c);
     return `<div class="card ${k === i ? 'sel' : ''} ${o ? '' : 'locked'}" data-ch="${k}" style="--tc:${tr[2]}">
       ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
@@ -4238,9 +4247,11 @@ function renderWeapons() {
   const card = (i) => {
     const own = ownsW(i), w = i >= 0 ? WEAPONS[i] : null;
     const tag = i === eq ? '<div class="tag ok">EQUIPPED</div>' : own ? '' : `<div class="tag"><span class="coin"></span>${w.price}</div>`;
-    return `<div class="card ${i === WSEL.idx ? 'sel' : ''} ${own ? '' : 'locked'}" data-w="${i}">${tag}<img src="${wSrc(i)}" alt=""><div class="nm">${i >= 0 ? w.name.toUpperCase() : 'FISTS'}</div><div class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</div></div>`;
+    return `<div class="card ${i === WSEL.idx ? 'sel' : ''} ${own ? '' : 'locked'}" data-w="${i}" style="--tc:${wTierOf(i)[2]};border-bottom-color:${wTierOf(i)[2]}">${tag}<img src="${wSrc(i)}" alt=""><div class="nm">${i >= 0 ? w.name.toUpperCase() : 'FISTS'}</div><div class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</div></div>`;
   };
-  $('wGrid').innerHTML = [-1].concat(WEAPONS.map(w => w.id)).map(card).join('');
+  const all = [-1].concat(WEAPONS.map(w => w.id));
+  tierBar($('wTiers'), WTIERS, TIERF.w, n => n === 'ALL' ? all.length : all.filter(j => wTierOf(j)[1] === n).length);
+  $('wGrid').innerHTML = all.filter(j => TIERF.w === 'ALL' || wTierOf(j)[1] === TIERF.w).map(card).join('');
   const i = WSEL.idx, w = i >= 0 ? WEAPONS[i] : null, st = weaponStats(i), own = ownsW(i);
   $('wDetail').innerHTML = `<img src="${wSrc(i)}" alt="">
     <div class="info"><div style="font-size:17px">${i >= 0 ? w.name.toUpperCase() : 'FISTS'} <span class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</span></div>
@@ -4304,20 +4315,20 @@ function openTables(mode) {
   requestAnimationFrame(() => { centerArena(T, false); arenaScale(); });
 }
 function renderTables() {
-  const coin = '<span class="coin"></span>';
+  const coin = '<span class="coin"></span>', LV = ['EASY', 'NORMAL', 'HARD', 'BOSS'];
   $('tGrid').innerHTML = TABLES.map(([n, pot, lv], i) => {
     const st = stakeOf(i), ok = PROF.coins >= st, [city, suf] = arenaParts(i), bo = TSEL.mode === 'online' ? PROF.rounds : 3;
     return `<div class="acard ${ok ? '' : 'locked'} ${TSEL.mode === 'online' && PROF.table === i ? 'sel' : ''} ${lv === 3 ? 'boss' : ''}" data-table="${i}" style="--ac:${ACOL[i]}">
-      <div class="atop"><img src="${arenaImg(i)}" alt=""><div class="ashade"></div>
-        ${TSEL.mode === 'cpu' ? `<div class="acpu">${['EASY', 'NORMAL', 'HARD', 'BOSS'][lv]} CPU</div>` : ''}
-        <div class="aname"><span>${city}</span><small>${suf}</small></div></div>
-      <div class="abody">
-        <div class="arew"><div class="arh">REWARD</div><div class="arv">${coin}<b>${fmt(pot)}</b></div></div>
-        <div class="afee">ENTRY FEE <b>${coin}${fmt(st)}</b></div>
-        <div class="arule">BEST OF ${bo} &middot; ${['EASY', 'NORMAL', 'HARD', 'BOSS'][lv]} OPPONENT</div>
+      <img class="abg" src="${arenaImg(i)}" alt=""><div class="ashade"></div>
+      <div class="anum">ARENA ${i + 1}</div>
+      ${TSEL.mode === 'cpu' ? `<div class="acpu">${LV[lv]} CPU</div>` : ''}
+      <div class="aname"><span>${city}</span><small>${suf}</small></div>
+      <div class="amid">
+        <div class="ablk"><div class="arh">ENTRY FEE</div><div class="arv sm">${coin}<b>${cfmt(st)}</b></div></div>
+        <div class="ablk big"><div class="arh">REWARD</div><div class="arv">${coin}<b>${cfmt(pot)}</b></div></div>
+        <div class="ablk"><div class="arh">MATCH</div><div class="arv sm"><b>BEST OF ${bo}</b></div></div>
       </div>
-      <div class="aplay">${ok ? 'PLAY' : 'NEED ' + cfmt(st)}</div>
-      ${ok ? '' : '<div class="alockic">&#128274;</div>'}</div>`;
+      <div class="aplay">${ok ? '&#9654; PLAY' : '&#128274; NEED ' + cfmt(st)}</div></div>`;
   }).join('');
   $('arDots').innerHTML = TABLES.map((t, i) => `<i data-dot="${i}"></i>`).join('');
   updCoins();
@@ -4441,6 +4452,8 @@ function flowOnline() { openSelect({ mode: 'online', cb: (i) => { PROF.sel = i; 
 function resetOnlineUI() { $('onChoose').style.display = 'block'; $('onWait').style.display = 'none'; netMsg(''); for (const b of document.querySelectorAll('[data-rounds]')) b.classList.toggle('on', +b.dataset.rounds === PROF.rounds);
   const T = PROF.table; $('onTable').innerHTML = `ARENA ${T + 1}: <b>${TABLES[T][0].toUpperCase()}</b> · REWARD <span class="coin" style="width:13px;height:13px;vertical-align:-2px"></span> ${cfmt(TABLES[T][1])} · ENTRY ${cfmt(stakeOf(T))}`; }
 document.addEventListener('click', e => {
+  const tf = e.target.closest('[data-tierf]');
+  if (tf) { audioInit(); snd('ui'); if (tf.parentElement.id === 'wTiers') { TIERF.w = tf.dataset.tierf; renderWeapons(); $('wGrid').scrollTop = 0; } else { TIERF.ch = tf.dataset.tierf; renderSelect(); $('chGrid').scrollTop = 0; } return; }
   const tb = e.target.closest('[data-tab]');
   if (tb) { audioInit(); snd('ui'); if (tb.dataset.tab === 'weapons') { if (owns(SEL.idx)) openWeapons(SEL.idx); else toast('UNLOCK THIS FIGHTER FIRST'); } else { SEL.tab = tb.dataset.tab; renderSelect(); } return; }
   const skb = e.target.closest('[data-sk]');
@@ -4856,7 +4869,7 @@ function frame(now) {
   render();
   previewTick();
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.5' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.6' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 updCoins();
 toMenu();

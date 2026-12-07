@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = '73f561f7e3'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'fc15ac07b7'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -157,30 +157,34 @@
   .arhead h2{font-size:clamp(18px,5vh,30px)}
   .arbody{flex:1;display:flex;align-items:center;min-height:0}
   .arr{font:inherit;font-size:40px;line-height:1;width:44px;height:70px;border-radius:12px;border:3px solid #111;background:#ffffff1a;color:#fff;cursor:pointer;flex:0 0 auto;margin:0 6px;z-index:2}
-  .carousel{--cw:clamp(140px,calc((100vh - 132px) * .6),330px);flex:1;height:100%;display:flex;align-items:center;gap:2.4vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 calc(50% - var(--cw) / 2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .carousel{--cw:clamp(260px,min(64vw,calc((100vh - 118px) * 1.78)),620px);flex:1;height:100%;display:flex;align-items:center;gap:2.4vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 calc(50% - var(--cw) / 2);scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .carousel::-webkit-scrollbar{display:none}
-  .acard{flex:0 0 var(--cw);height:calc(var(--cw) / .6);position:relative;border-radius:18px;overflow:hidden;scroll-snap-align:center;cursor:pointer;display:flex;flex-direction:column;
-    background:linear-gradient(180deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));border:4px solid color-mix(in srgb,var(--ac) 60%,#fff);box-shadow:0 0 0 3px #111,0 14px 30px #000b;transition:transform .12s,opacity .12s}
-  .atop{position:relative;flex:0 0 42%;margin:calc(var(--cw) * .03) calc(var(--cw) * .03) 0;border-radius:12px;overflow:hidden;border:3px solid #0006}
-  .atop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .ashade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,#000a 100%)}
-  .aname{position:absolute;left:0;right:0;bottom:calc(var(--cw) * .03);text-align:center;display:flex;flex-direction:column;align-items:center}
-  .aname small,.vsarena small{margin-top:3px;font-size:clamp(9px,2.3vh,13px);background:#111c;color:#ffd84a;padding:2px 12px;border-radius:7px;letter-spacing:2px}
-  .aname small{font-size:calc(var(--cw) * .055);padding:1px 8px}
-  .acpu{position:absolute;top:5px;right:5px;font-size:calc(var(--cw) * .052);background:#000b;color:#ffcf6a;padding:2px 7px;border-radius:7px;letter-spacing:1px}
-  .abody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--cw) * .03);padding:calc(var(--cw) * .025) calc(var(--cw) * .05)}
-  .arew{background:#0005;border-radius:10px;border:2px solid #0003;overflow:hidden}
-  .arh{background:#0006;font-size:calc(var(--cw) * .058);letter-spacing:2px;color:#fff;padding:2px 0}
-  .arv{display:flex;align-items:center;justify-content:center;gap:6px;padding:calc(var(--cw) * .025) 0}
-  .arv .coin{width:calc(var(--cw) * .13);height:calc(var(--cw) * .13)}
-  .arv b{line-height:1;font-size:calc(var(--cw) * .14);color:#ffd84a;-webkit-text-stroke:1px #3a1a00;text-shadow:0 3px 0 #3a1a00}
-  .afee{background:#000a;border-radius:9px;padding:calc(var(--cw) * .025) 4px;font-size:calc(var(--cw) * .058);letter-spacing:1px;color:#ddd;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-  .afee b{display:inline-flex;align-items:center;gap:4px;font-size:calc(var(--cw) * .085);color:#fff}.afee .coin{width:calc(var(--cw) * .08);height:calc(var(--cw) * .08)}
-  .arule{font-family:Arial,sans-serif;font-weight:bold;font-size:calc(var(--cw) * .052);color:#ffffffcc;letter-spacing:.3px;white-space:nowrap}
-  .aplay{margin:0 18% calc(var(--cw) * .045);padding:calc(var(--cw) * .03) 0;border-radius:11px;background:linear-gradient(#ffe36a,#f2b81c);color:#3a2200;font-size:calc(var(--cw) * .09);letter-spacing:2px;border:3px solid #111;box-shadow:0 3px 0 #111}
+  .acard{flex:0 0 var(--cw);height:calc(var(--cw) * .56);position:relative;border-radius:calc(var(--cw) * .04);overflow:hidden;scroll-snap-align:center;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--cw) * .025) 0 calc(var(--cw) * .03);box-sizing:border-box;
+    border:4px solid color-mix(in srgb,var(--ac) 65%,#fff);box-shadow:0 0 0 3px #111,0 14px 30px #000b;transition:transform .12s,opacity .12s;background:#111}
+  .abg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .ashade{position:absolute;inset:0;background:linear-gradient(180deg,#0008 0%,#0000 30%,color-mix(in srgb,var(--ac) 35%,#0008) 58%,color-mix(in srgb,var(--ac) 55%,#000e) 100%)}
+  .acard>*:not(.abg):not(.ashade){position:relative}
+  .anum{position:absolute !important;top:calc(var(--cw) * .025);left:calc(var(--cw) * .03);font-size:calc(var(--cw) * .024);letter-spacing:2px;background:#000a;color:#fff;padding:3px 9px;border-radius:7px}
+  .acpu{position:absolute !important;top:calc(var(--cw) * .025);right:calc(var(--cw) * .03);font-size:calc(var(--cw) * .024);background:#000b;color:#ffcf6a;padding:3px 9px;border-radius:7px;letter-spacing:1px}
+  .aname{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:calc(var(--cw) * .02)}
+  .aname span{font-size:calc(var(--cw) * .072);color:#fff;letter-spacing:2px;-webkit-text-stroke:2px #111;text-shadow:0 4px 0 #111,0 0 16px #0008;line-height:1}
+  .aname small{margin-top:4px;font-size:calc(var(--cw) * .026);background:#111c;color:#ffd84a;padding:2px 12px;border-radius:7px;letter-spacing:2px}
+  .vsarena span{font-size:clamp(20px,6.4vh,40px);color:#fff;letter-spacing:2px;-webkit-text-stroke:2px #111;text-shadow:0 4px 0 #111,0 0 16px #0008;line-height:1}
+  .vsarena small{margin-top:3px;font-size:clamp(9px,2.3vh,13px);background:#111c;color:#ffd84a;padding:2px 12px;border-radius:7px;letter-spacing:2px}
+  .amid{display:flex;align-items:stretch;justify-content:center;gap:calc(var(--cw) * .02);width:92%}
+  .ablk{flex:1;background:#000a;border-radius:calc(var(--cw) * .022);border:2px solid #ffffff22;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+  .ablk.big{flex:1.5;background:#000c;border-color:#ffd84a88;box-shadow:0 0 14px #ffd84a44}
+  .arh{background:#ffffff14;font-size:calc(var(--cw) * .022);letter-spacing:2px;color:#ddd;padding:2px 0}
+  .ablk.big .arh{color:#ffd84a}
+  .arv{display:flex;align-items:center;justify-content:center;gap:6px;padding:calc(var(--cw) * .012) 4px}
+  .arv .coin{width:calc(var(--cw) * .055);height:calc(var(--cw) * .055);flex:0 0 auto}
+  .arv b{font-size:calc(var(--cw) * .058);line-height:1;color:#ffd84a;-webkit-text-stroke:1px #3a1a00;text-shadow:0 3px 0 #3a1a00;white-space:nowrap}
+  .arv.sm .coin{width:calc(var(--cw) * .036);height:calc(var(--cw) * .036)}
+  .arv.sm b{font-size:calc(var(--cw) * .034);color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #000}
+  .aplay{padding:calc(var(--cw) * .014) calc(var(--cw) * .09);border-radius:calc(var(--cw) * .025);background:linear-gradient(#ffe36a,#f2b81c);color:#3a2200;font-size:calc(var(--cw) * .04);letter-spacing:2px;border:3px solid #111;box-shadow:0 4px 0 #111}
   .acard.locked .aplay{background:#3a3a44;color:#ff8a7a}
-  .acard.locked .atop img{filter:grayscale(.7) brightness(.55)}
-  .alockic{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:clamp(26px,7vh,44px);text-shadow:0 3px 8px #000}
+  .acard.locked .abg{filter:grayscale(.7) brightness(.55)}
   .acard.boss{border-color:#ffe36a;box-shadow:0 0 0 3px #111,0 0 34px #ffd84a88,0 14px 30px #000b}
   .acard.boss .acpu{background:#6a2aa8;color:#fff}
   .acard.sel{outline:4px solid #fff;outline-offset:3px}
@@ -334,6 +338,16 @@
   .cplus{width:26px;height:26px;border-radius:7px;border:2px solid #111;background:linear-gradient(#ffe36a,#e0a412);color:#3a2200;font:900 20px/1 Arial,sans-serif;cursor:pointer;padding:0;margin-left:2px}
   .storebtn{background:linear-gradient(180deg,#2a2a31,#101014);border:3px solid #e8b52a;border-radius:16px;box-shadow:0 0 0 2px #000,0 0 18px #ffc83a66;padding:6px 12px 5px;font-size:13px;color:#ffd84a}
   @media (max-height:460px){.mhome{margin-top:1vh}.mt{font-size:clamp(34px,15vh,80px)}}
+  .selright{flex:1;min-width:0;display:flex;flex-direction:row;gap:6px;min-height:0}
+  #chTiers{flex-direction:column;overflow-y:auto;overflow-x:hidden;width:clamp(74px,10vw,96px);gap:clamp(2px,.8vh,5px)}
+  #chTiers button{padding:clamp(2px,.9vh,6px) 4px;font-size:clamp(9px,2.5vh,11px);display:flex;flex-direction:column;align-items:center;line-height:1.1}
+  #chTiers button small{margin:0;font-size:clamp(7px,2vh,9px)}
+  .tierbar{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto;padding:1px}
+  .tierbar button{flex:0 0 auto;font:inherit;font-size:11px;letter-spacing:1px;padding:5px 10px;border-radius:9px;border:2px solid #111;background:#22222a;color:var(--tc,#fff);cursor:pointer;box-shadow:inset 0 -3px 0 #0006}
+  .tierbar button small{color:#aaa;font-size:9px;margin-left:4px}
+  .tierbar button.on{background:var(--tc,#ffd84a);color:#111;box-shadow:0 0 10px color-mix(in srgb,var(--tc,#ffd84a) 60%,#0000)}
+  .tierbar button.on small{color:#222}
+  .grid .card .tierchip{position:absolute;bottom:3px;right:4px;font-size:8px;color:var(--tc);letter-spacing:.5px}
 </style>
 </head>
 <body>
@@ -384,7 +398,7 @@
       <div class="swatches" id="selStyle"></div>
       <div class="wslot" id="selWeapon"><img alt=""><span>FISTS</span><button class="btn small blue" data-act="pickweapon">CHANGE</button></div>
     </div>
-    <div class="grid" id="chGrid"></div>
+    <div class="selright"><div class="tierbar" id="chTiers"></div><div class="grid" id="chGrid"></div></div>
   </div>
   <div class="sel-foot">
     <button class="btn small" data-act="selback">BACK</button>
@@ -395,6 +409,7 @@
 
 <div id="weapons" class="ov"><div class="panel">
   <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="tierbar" id="wTiers"></div>
   <div class="grid" id="wGrid"></div>
   <div class="wdetail" id="wDetail"></div>
   <div class="sel-foot"><button class="btn small" data-act="wback">BACK</button><div class="msg" id="wMsg"></div><button class="btn small red" id="wGo" data-act="wgo">EQUIP</button></div>
@@ -494,7 +509,7 @@
     <b>POWER</b>: fill the yellow bar by fighting, then unleash your fighter's unique power - every fighter has their own, performed with the weapon they hold.<br><b>EXECUTIONS</b>: win the deciding round and your opponent is left dazed. Tap <b>POWER</b> (it flashes red) to perform your fighter's brutal finisher. All 59 fighters have their own completely different finisher.<br>
     Guns, bows and bombs fire projectiles and need a moment to reload (watch the ring on the button).<br>
     Shields reduce damage taken and stop chip damage while blocking.<br><br>
-    <b>Arenas:</b> 7 arenas, from Kochi Harbour (entry 200, reward 400) up to Dubai Kings' Pit (entry 5.8 Lakh, reward 10 Lakh). Both fighters pay the entry fee; the winner gets the reward, the loser loses the entry fee. Higher tables bring tougher CPU fighters. Quitting a match loses your stake. If you ever run out, you get 250 coins to keep fighting.<br>
+    <b>Arenas:</b> 7 arenas, from Kochi Harbour (entry 200, reward 400) up to Dubai Kings' Pit (entry 580,000, reward 1M). Both fighters pay the entry fee; the winner gets the reward, the loser loses the entry fee. Higher tables bring tougher CPU fighters. Quitting a match loses your stake. If you ever run out, you get 250 coins to keep fighting.<br>
     <b>Coins:</b> Spend them in the <b>STORE</b> (the shop icon under your coins): unlock fighters and weapons, buy <b>power upgrades</b> (up to 3 stars: each makes a fighter's power 10% stronger and fills the power bar 10% faster) and new <b>outfit colours</b> for every fighter. There are 59 fighters in six ranks, from Rookie to Legend: the stronger the fighter, the more they cost. A new fighter comes with their signature weapon. Any fighter can equip any weapon you own.<br>Every match is fought on a different stage.<br>
     <b>Online:</b> type your name, pick your fighter, then one player creates a room (and picks best of 1, 3 or 5 rounds) and the other types the code.<br>
     <b>Keyboard:</b> WASD move, J punch, K kick, L power, H block
@@ -521,15 +536,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=73f561f7e3"></script>
-<script src="sprites.js?v=73f561f7e3"></script>
-<script src="stages.js?v=73f561f7e3"></script>
-<script src="data.js?v=73f561f7e3"></script>
-<script src="looks.js?v=73f561f7e3"></script>
-<script src="avatars.js?v=73f561f7e3"></script>
-<script src="avatars_static.js?v=73f561f7e3"></script>
-<script src="game.js?v=73f561f7e3"></script>
-<script src="fullscreen.js?v=73f561f7e3"></script>
+<script src="peerjs.min.js?v=fc15ac07b7"></script>
+<script src="sprites.js?v=fc15ac07b7"></script>
+<script src="stages.js?v=fc15ac07b7"></script>
+<script src="data.js?v=fc15ac07b7"></script>
+<script src="looks.js?v=fc15ac07b7"></script>
+<script src="avatars.js?v=fc15ac07b7"></script>
+<script src="avatars_static.js?v=fc15ac07b7"></script>
+<script src="game.js?v=fc15ac07b7"></script>
+<script src="fullscreen.js?v=fc15ac07b7"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
