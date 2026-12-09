@@ -1,13 +1,21 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v5.9.1 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.0 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
 let ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1, SC = 1, VW = 1280;
 const VH = 720, FLOOR = 592;
-let DPRCAP = 2;
+// graphics modes. dpr = canvas sharpness cap, fps = fight frame rate, menu = home-screen frame rate, strips = floor depth slices,
+// wx = amount of weather, refl = wet-floor reflections, blur = canvas glow strength (0 = off), lit = scene lighting on fighters
+const QP = { high: { dpr: 2, fps: 60, menu: 60, lit: 1, strips: 56, wx: 1, refl: 1, blur: 1 },
+  auto: { dpr: 1.5, fps: 60, menu: 30, lit: 1, strips: 18, wx: .6, refl: 1, blur: .4 },
+  saver: { dpr: 1, fps: 30, menu: 20, lit: 0, strips: 0, wx: .3, refl: 0, blur: 0 } };
+let Q = QP.auto, QKEY = 'auto', LOWBAT = false;
+let DPRCAP = 1.5;
+{ const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');   // one knob for every canvas glow
+  if (d && d.set) Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v * Q.blur); } }); }
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, DPRCAP);
   W = window.innerWidth; H = window.innerHeight;
@@ -1750,12 +1758,12 @@ function drawStage(sx, sy, C) {
   // wide enough that the fastest-moving foreground strip never shows an edge
   const camMax = Math.max(0, STAGE - VW / 2 / 1.12), k = Math.max(z * 1800, VW + camMax * 1.2 + 60) / iw, Wd = iw * k;
   const top = FLOOR - ih * fy * k + sy * .5, x0 = VW / 2 - Wd / 2 + sx * .5, cx = G.cam.x, ph = .3 * z;
-  if (!hz || hz >= fy) { ctx.drawImage(im, x0 - cx * ph, top, Wd, ih * k); return true; }
+  if (!hz || hz >= fy || !Q.strips) { ctx.drawImage(im, x0 - cx * ph, top, Wd, ih * k); return true; }
   // sky and buildings: far away, slow
   const hy = ih * hz; ctx.drawImage(im, 0, 0, iw, hy, x0 - cx * ph, top, Wd, hy * k + 1);
   // ground plane in thin strips: each slides by its depth, so the floor right under the fighters moves exactly with them
   // (gentle: pictures have walls and props standing in the floor area, so a full ground-plane shear would bend them)
-  const N = 56, rows = ih - hy, pf = ph * 1.5;
+  const N = Q.strips, rows = ih - hy, pf = ph * 1.5;
   for (let j = 0; j < N; j++) {
     const a = hy + rows * j / N, b = hy + rows * (j + 1) / N, t = Math.min(1.1, ((a + b) / 2 / ih - hz) / (fy - hz));
     ctx.drawImage(im, 0, a, iw, b - a, x0 - cx * (ph + (pf - ph) * t * t), top + a * k, Wd, (b - a) * k + 1);
@@ -1772,7 +1780,7 @@ function wxSprite(col, soft) {
 }
 function wxInit(S) {
   const kind = S.wx || '', R = Math.random, P = [], F = [];
-  const mk = (n, f, arr) => { for (let i = 0; i < n; i++) arr.push(f(i)); };
+  const mk = (n, f, arr) => { n = Math.max(arr === F ? 0 : 2, Math.round(n * Q.wx)); for (let i = 0; i < n; i++) arr.push(f(i)); };
   if (kind === 'rain') { mk(80, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .5, l: 14 + R() * 18 }), P); mk(18, () => ({ x: R() * VW, y: R() * VH, d: 1.1 + R() * .5, l: 30 + R() * 26 }), F); }
   if (kind === 'embers') { mk(46, () => ({ x: R() * VW, y: R() * VH, d: .4 + R() * .7, ph: R() * 7, s: 2 + R() * 3 }), P); mk(8, () => ({ x: R() * VW, y: R() * VH, d: 1.2 + R() * .6, ph: R() * 7, s: 5 + R() * 4 }), F); }
   if (kind === 'snow') { mk(80, () => ({ x: R() * VW, y: R() * VH, d: .3 + R() * .7, ph: R() * 7, s: 1.5 + R() * 2.5 }), P); mk(10, () => ({ x: R() * VW, y: R() * VH, d: 1.3 + R() * .6, ph: R() * 7, s: 5 + R() * 4 }), F); }
@@ -3991,12 +3999,21 @@ function fighterAlpha(f) {
 const LIT = { c: null, x: null, r: null, rx: null };
 function litActors(ink, Js) {
   const S = stCur();
-  if (ink || !S || !S.amb) { drawWorldActors(ink, Js); return; }
+  if (ink || !S || !S.amb || !Q.lit) { drawWorldActors(ink, Js); return; }
   const W = cv.width, H = cv.height;
   if (!LIT.c) { LIT.c = document.createElement('canvas'); LIT.x = LIT.c.getContext('2d'); LIT.r = document.createElement('canvas'); LIT.rx = LIT.r.getContext('2d'); }
   if (LIT.c.width !== W || LIT.c.height !== H) { LIT.c.width = W; LIT.c.height = H; LIT.r.width = W >> 1; LIT.r.height = H >> 1; }
   const L = LIT.x, main = ctx, m = main.getTransform();
-  L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(0, 0, W, H);
+  // the box (in screen pixels) that holds both fighters: all the lighting work is done inside it only
+  let bx = 0, by = 0, bw = W, bh = H;
+  if (!G.exec) {
+    const xs = G.f.map(f => f.x), y0 = Math.min(...G.f.map(f => f.y)) - 620, x0 = Math.min(...xs) - 340, x1 = Math.max(...xs) + 340, y1 = 70;
+    let mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9;
+    for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) { const sx2 = m.a * px + m.c * py + m.e, sy2 = m.b * px + m.d * py + m.f; mnx = Math.min(mnx, sx2); mny = Math.min(mny, sy2); mxx = Math.max(mxx, sx2); mxy = Math.max(mxy, sy2); }
+    bx = clamp(Math.floor(mnx) & ~1, 0, W); by = clamp(Math.floor(mny) & ~1, 0, H); bw = clamp(Math.ceil(mxx) + 2, 0, W) - bx; bh = clamp(Math.ceil(mxy) + 2, 0, H) - by;
+    if (bw <= 0 || bh <= 0) { drawWorldActors(ink, Js); return; }
+  }
+  L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1; L.clearRect(bx, by, bw, bh);
   L.setTransform(m); ctx = L;
   try { drawWorldActors(ink, Js, 'actors'); } finally { ctx = main; }
   L.setTransform(1, 0, 0, 1, 0, 0);
@@ -4004,16 +4021,17 @@ function litActors(ink, Js) {
   const fl = S.fire ? 1 + Math.sin(G.frame * .21) * .35 + Math.sin(G.frame * .53 + 1) * .2 : 1;
   // 1. scene darkness and ambient colour, only where a fighter is
   L.globalCompositeOperation = 'source-atop';
-  if (S.dk > 0) { L.globalAlpha = S.dk * ex; L.fillStyle = '#05030a'; L.fillRect(0, 0, W, H); }
-  L.globalAlpha = S.ta * ex * (S.fire ? .8 + .2 * fl : 1); L.fillStyle = S.amb; L.fillRect(0, 0, W, H);
+  if (S.dk > 0) { L.globalAlpha = S.dk * ex; L.fillStyle = '#05030a'; L.fillRect(bx, by, bw, bh); }
+  L.globalAlpha = S.ta * ex * (S.fire ? .8 + .2 * fl : 1); L.fillStyle = S.amb; L.fillRect(bx, by, bw, bh);
   // 2. rim light: the edge of each body that faces the scene's main light, in the light's colour
   const R = LIT.r, RX = LIT.rx, rw = R.width, rh = R.height, dx = -(S.lx || 0) * 2.2, dy = 2.2;
-  RX.globalCompositeOperation = 'source-over'; RX.globalAlpha = 1; RX.clearRect(0, 0, rw, rh); RX.drawImage(LIT.c, 0, 0, rw, rh);
-  RX.globalCompositeOperation = 'source-in'; RX.fillStyle = S.key; RX.fillRect(0, 0, rw, rh);
-  RX.globalCompositeOperation = 'destination-out'; RX.drawImage(LIT.c, dx, dy, rw, rh);
-  L.globalCompositeOperation = 'source-atop'; L.globalAlpha = Math.min(1, (.5 + S.dk) * fl) * ex; L.drawImage(R, 0, 0, W, H);
+  const hx = bx >> 1, hy = by >> 1, hw = Math.max(1, bw >> 1), hh = Math.max(1, bh >> 1);
+  RX.globalCompositeOperation = 'source-over'; RX.globalAlpha = 1; RX.clearRect(hx, hy, hw + 2, hh + 2); RX.drawImage(LIT.c, bx, by, bw, bh, hx, hy, hw, hh);
+  RX.globalCompositeOperation = 'source-in'; RX.fillStyle = S.key; RX.fillRect(hx, hy, hw, hh);
+  RX.globalCompositeOperation = 'destination-out'; RX.drawImage(LIT.c, bx, by, bw, bh, hx + dx, hy + dy, hw, hh);
+  L.globalCompositeOperation = 'source-atop'; L.globalAlpha = Math.min(1, (.5 + S.dk) * fl) * ex; L.drawImage(R, hx, hy, hw, hh, bx, by, bw, bh);
   L.globalCompositeOperation = 'source-over'; L.globalAlpha = 1;
-  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.drawImage(LIT.c, 0, 0); main.restore();
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.drawImage(LIT.c, bx, by, bw, bh, bx, by, bw, bh); main.restore();
   // 3. ground mist in the scene's colour round the feet, so bodies sink into the floor instead of floating on it
   ctx.save();
   const g = ctx.createLinearGradient(0, -70, 0, 30); g.addColorStop(0, S.fog + '00'); g.addColorStop(.75, S.fog + '30'); g.addColorStop(1, S.fog + '00');
@@ -4087,7 +4105,7 @@ function renderScene() {
   else { const zp = G.cam.z * (1 + .09 * IMPACT * IMPACT); ctx.translate(VW / 2 + sx, FLOOR + sy - 40 * IMPACT * IMPACT); ctx.scale(zp, zp); ctx.translate(-G.cam.x, 0); }
   if (!staged) { drawBackground(ink); if (dark && !ink) { ctx.save(); ctx.setTransform(DPR * SC, 0, 0, DPR * SC, 0, 0); ctx.fillStyle = `rgba(12,0,4,${dark})`; ctx.fillRect(0, 0, VW, VH); ctx.restore(); } }
   if (!ink) {
-    const ra = staged ? ((window.STAGES[G.stage] || {}).r || 0) * (1 - dark) : .2;
+    const ra = (staged ? ((window.STAGES[G.stage] || {}).r || 0) * (1 - dark) : .2) * Q.refl;
     if (ra > 0) {
       ctx.save(); ctx.beginPath(); ctx.rect(-STAGE - 800, 0, STAGE * 2 + 1600, 700); ctx.clip();
       ctx.scale(1, -1); ctx.globalAlpha = ra;
@@ -4249,8 +4267,8 @@ function drawPads() {
 }
 
 // ---------------------------------------------------------------- menus: fighter select & armory
-function show(id) { for (const o of document.querySelectorAll('.ov')) o.classList.toggle('show', o.id === id); $('profBtn').style.display = id === 'menu' ? 'flex' : 'none'; $('frBtn').style.display = id === 'menu' ? 'flex' : 'none'; if (id === 'menu') placeFrBtn(); $('topRight').style.display = id === 'menu' || id === 'result' ? 'flex' : 'none'; $('topRight').querySelector('.shoprow').style.display = id === 'menu' ? '' : 'none'; $('bossBtn').style.display = id === 'menu' ? 'flex' : 'none'; }
-function hideAll() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('show'); $('profBtn').style.display = 'none'; $('frBtn').style.display = 'none'; $('topRight').style.display = 'none'; $('bossBtn').style.display = 'none'; }
+function show(id) { OVL = id; for (const o of document.querySelectorAll('.ov')) o.classList.toggle('show', o.id === id); $('profBtn').style.display = id === 'menu' ? 'flex' : 'none'; $('frBtn').style.display = id === 'menu' ? 'flex' : 'none'; if (id === 'menu') placeFrBtn(); $('topRight').style.display = id === 'menu' || id === 'result' ? 'flex' : 'none'; $('topRight').querySelector('.shoprow').style.display = id === 'menu' ? '' : 'none'; $('bossBtn').style.display = id === 'menu' ? 'flex' : 'none'; }
+function hideAll() { OVL = null; for (const o of document.querySelectorAll('.ov')) o.classList.remove('show'); $('profBtn').style.display = 'none'; $('frBtn').style.display = 'none'; $('topRight').style.display = 'none'; $('bossBtn').style.display = 'none'; }
 function updCoins() { $('coinVal').textContent = cfmt(PROF.coins); for (const e of document.querySelectorAll('.cv')) e.textContent = cfmt(PROF.coins);
   $('diaVal').textContent = cfmt(PROF.dia); for (const e of document.querySelectorAll('.dv')) e.textContent = cfmt(PROF.dia); updProfBtn(); if (SPIN_OK) updSpinBtn(); }
 let toastT = 0;
@@ -4332,7 +4350,7 @@ function buyChar(i) {
   saveProf(); snd('buy'); toast(C.name.toUpperCase() + ' UNLOCKED!');
 }
 function previewTick() {
-  const f = PREV.f; if (!f || !$('select').classList.contains('show')) return;
+  const f = PREV.f; if (!f || OVL !== 'select') return;
   const pc = PREV.canvas, w = pc.clientWidth, h = pc.clientHeight;
   if (!w || !h) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -4581,6 +4599,8 @@ function flowOnline() { openSelect({ mode: 'online', cb: (i) => { PROF.sel = i; 
 function resetOnlineUI() { $('onChoose').style.display = 'block'; $('onWait').style.display = 'none'; netMsg(''); for (const b of document.querySelectorAll('[data-rounds]')) b.classList.toggle('on', +b.dataset.rounds === PROF.rounds);
   const T = PROF.table; $('onTable').innerHTML = `ARENA ${T + 1}: <b>${TABLES[T][0].toUpperCase()}</b> · REWARD <span class="coin" style="width:13px;height:13px;vertical-align:-2px"></span> ${cfmt(TABLES[T][1])} · ENTRY ${cfmt(stakeOf(T))}`; }
 document.addEventListener('click', e => {
+  const gb = e.target.closest('[data-gfx]');
+  if (gb) { audioInit(); snd('ui'); PROF.gfx = gb.dataset.gfx; saveProf(); applyQ(); renderSettings(); return; }
   const tf = e.target.closest('[data-tierf]');
   if (tf) { audioInit(); snd('ui'); if (tf.parentElement.id === 'wTiers') { TIERF.w = tf.dataset.tierf; renderWeapons(); $('wGrid').scrollTop = 0; } else { TIERF.ch = tf.dataset.tierf; renderSelect(); $('chGrid').scrollTop = 0; } return; }
   const tb = e.target.closest('[data-tab]');
@@ -4802,7 +4822,11 @@ function spinPrize(k) {
 }
 var SPIN_OK = true;
 let SETBACK = 'menu';
-function renderSettings() { $('volMusic').value = PROF.music; $('volSfx').value = PROF.sfx; $('volMusicV').textContent = PROF.music + '%'; $('volSfxV').textContent = PROF.sfx + '%'; }
+const GFXMSG = { auto: 'AUTO: smooth 60 fps and keeps your phone cool. Switches to Battery Saver by itself when the battery is low.',
+  high: 'HIGH: sharpest picture and all effects. Uses more battery and can warm up the phone.', saver: 'BATTERY SAVER: 30 fps, simpler lighting and effects. Coolest and longest battery.' };
+function renderSettings() {
+  for (const b of document.querySelectorAll('[data-gfx]')) b.classList.toggle('on', b.dataset.gfx === (PROF.gfx || 'auto'));
+  $('gfxMsg').textContent = GFXMSG[PROF.gfx || 'auto'] + (QKEY !== (PROF.gfx || 'auto') ? ' (Battery low: saver is on now.)' : ''); $('volMusic').value = PROF.music; $('volSfx').value = PROF.sfx; $('volMusicV').textContent = PROF.music + '%'; $('volSfxV').textContent = PROF.sfx + '%'; }
 $('volMusic').addEventListener('input', e => { PROF.music = +e.target.value; renderSettings(); saveProf(); tryPlay(); });
 $('volSfx').addEventListener('input', e => { PROF.sfx = +e.target.value; renderSettings(); saveProf(); if (MASTER) MASTER.gain.value = sfxGain(); });
 $('volSfx').addEventListener('change', () => { audioInit(); snd('hit'); });
@@ -5116,13 +5140,13 @@ function checkOver() {
 }
 
 // ---------------------------------------------------------------- main loop
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, lastDraw = 0, OVL = 'menu', DRAWN = 0;
 const DT = 1000 / 60;
 const PERF = { t: 0, n: 0, slow: 0, fast: 0 };
 function perfTick(dt) {
   if (!G || G.mode === 'demo' || document.hidden) return; PERF.t += dt; PERF.n++;
   if (PERF.t < 2000) return; const avg = PERF.t / PERF.n; PERF.t = 0; PERF.n = 0;
-  if (avg > 18.5) { if (++PERF.slow >= 2 && DPRCAP > 1) { DPRCAP = Math.max(1, +(DPRCAP - .25).toFixed(2)); PERF.slow = 0; resize(); } } else PERF.slow = 0;
+  if (avg > (Q.fps === 30 ? 36 : 18.5)) { if (++PERF.slow >= 2 && DPRCAP > 1) { DPRCAP = Math.max(1, +(DPRCAP - .25).toFixed(2)); PERF.slow = 0; resize(); } } else PERF.slow = 0;
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -5151,11 +5175,17 @@ function frame(now) {
   camUpdate(dt / DT);
   trackVisuals(k);
   checkOver();
-  render();
-  previewTick();
+  const fps = G.mode === 'demo' ? (OVL === 'menu' ? Q.menu : 12) : OVL && OVL !== 'pause' ? 30 : G.paused ? 10 : Q.fps;
+  if (now - lastDraw >= 1000 / fps - 2) { lastDraw = now; DRAWN++; render(); previewTick(); }
 }
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 5.9.1' + (location.protocol === 'file:' ? '' : ' · WEB'); }
-window.__KK = { get G() { return G; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
+function applyQ() {
+  const pick = PROF && PROF.gfx || 'auto'; QKEY = pick === 'auto' && LOWBAT ? 'saver' : pick; Q = QP[QKEY] || QP.auto;
+  DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
+}
+try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.0' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
+applyQ();
 updCoins();
 toMenu();
 requestAnimationFrame(frame);

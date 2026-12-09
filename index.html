@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = '1d43aab2a1'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'f84ed0f5eb'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -431,6 +431,18 @@
   .msmall{width:calc((var(--bw) - 10px) / 2);height:clamp(30px,8vh,48px)}
   .msmall>span{font-size:clamp(10px,3vh,16px);gap:clamp(5px,1vw,9px)}
   .msmall svg{width:clamp(14px,3.8vh,24px);height:clamp(12px,3.4vh,21px)}
+  /* v6.0 battery: endless animations only in HIGH graphics */
+  .mstart,.bossbtn,.spinbtn .freetag,.spinbtn.free svg{animation:none !important}
+  .mstart{filter:drop-shadow(0 6px 10px #000c) drop-shadow(0 0 10px #ff2a2a66)}
+  .bossbtn{box-shadow:0 0 0 2px #000,0 0 20px #ff2a2a99}
+  body.hifx .mstart{animation:mglow 2.2s ease-in-out infinite !important}
+  body.hifx .bossbtn{animation:bossglow 2s ease-in-out infinite !important}
+  body.hifx .spinbtn.free svg{animation:spinw 3s linear infinite !important}
+  .gfxrow{flex-wrap:wrap}
+  .gfxbtns{display:flex;gap:6px;flex:1;justify-content:flex-end}
+  .gfxbtns button{font:inherit;font-size:11px;letter-spacing:1px;padding:6px 10px;border-radius:9px;border:2px solid #111;background:#2a2a32;color:#ddd;cursor:pointer}
+  .gfxbtns button.on{background:#ffd84a;color:#111}
+  #gfxMsg{font-size:11px;color:#bbb;min-height:2.6em}
 </style>
 </head>
 <body>
@@ -599,6 +611,8 @@
   <h1>SET<span>TINGS</span></h1>
   <div class="setrow"><b>MUSIC</b><input type="range" id="volMusic" min="0" max="100" step="5"><span id="volMusicV">40%</span></div>
   <div class="setrow"><b>SOUND EFFECTS</b><input type="range" id="volSfx" min="0" max="100" step="5"><span id="volSfxV">80%</span></div>
+  <div class="setrow gfxrow"><b>GRAPHICS</b><div class="gfxbtns"><button data-gfx="saver">BATTERY SAVER</button><button data-gfx="auto">AUTO</button><button data-gfx="high">HIGH</button></div></div>
+  <div class="msg" id="gfxMsg"></div>
   <div class="msg">Home screen: dance track · Fights: phonk tracks. All music is original, made for Idikkalam.</div>
   <button class="btn small" data-act="setback">BACK</button>
 </div></div>
@@ -640,15 +654,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=1d43aab2a1"></script>
-<script src="sprites.js?v=1d43aab2a1"></script>
-<script src="stages.js?v=1d43aab2a1"></script>
-<script src="data.js?v=1d43aab2a1"></script>
-<script src="looks.js?v=1d43aab2a1"></script>
-<script src="avatars.js?v=1d43aab2a1"></script>
-<script src="avatars_static.js?v=1d43aab2a1"></script>
-<script src="game.js?v=1d43aab2a1"></script>
-<script src="fullscreen.js?v=1d43aab2a1"></script>
+<script src="peerjs.min.js?v=f84ed0f5eb"></script>
+<script src="sprites.js?v=f84ed0f5eb"></script>
+<script src="stages.js?v=f84ed0f5eb"></script>
+<script src="data.js?v=f84ed0f5eb"></script>
+<script src="looks.js?v=f84ed0f5eb"></script>
+<script src="avatars.js?v=f84ed0f5eb"></script>
+<script src="avatars_static.js?v=f84ed0f5eb"></script>
+<script src="game.js?v=f84ed0f5eb"></script>
+<script src="fullscreen.js?v=f84ed0f5eb"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
