@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v6.1 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.2 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -4283,21 +4283,21 @@ const wSrc = i => i >= 0 ? 'img/w/' + String(i).padStart(2, '0') + '.png' : 'img
 function openSelect(opts) {
   Object.assign(SEL, { mode: opts.mode, cb: opts.cb, back: opts.back, p2: !!opts.p2, idx: opts.idx != null ? opts.idx : PROF.sel, tab: opts.tab || 'fighters' });
   SEL.sk = skinOf(SEL.idx);
-  $('selTitle').textContent = opts.title || 'CHOOSE YOUR FIGHTER';
+  $('selTitle').textContent = opts.title || 'CHOOSE YOUR FIGHTER'; TIERF.ch = '';
   renderSelect(); show('select');
 }
-const TIERF = { ch: 'ALL', w: 'ALL' };
+const TIERF = { ch: '', w: '' };
 // weapons are ranked by price into the same tier names as fighters
 const WTIERS = [[300, 'ROOKIE', '#9aa0a8'], [600, 'SKILLED', '#5fd34a'], [850, 'VETERAN', '#3aa8ff'], [1100, 'ELITE', '#b06aff'], [1e9, 'LEGEND', '#ff3a4a']];
 const wTierOf = i => i < 0 ? WTIERS[0] : WEAPONS[i].dia ? [0, 'EXCLUSIVE', '#3ae8ff'] : WTIERS.find(t => WEAPONS[i].price <= t[0]);
 function tierBar(el, tiers, cur, count) {
-  el.innerHTML = `<button data-tierf="ALL" class="${cur === 'ALL' ? 'on' : ''}" style="--tc:#ffd84a">ALL<small>${count('ALL')}</small></button>` +
-    tiers.map(t => `<button data-tierf="${t[1]}" class="${cur === t[1] ? 'on' : ''}" style="--tc:${t[2]}">${t[1]}<small>${count(t[1])}</small></button>`).join('');
+  el.innerHTML = tiers.map(t => `<button data-tierf="${t[1]}" class="${cur === t[1] ? 'on' : ''}" style="--tc:${t[2]}">${t[1]}<small>${count(t[1])}</small></button>`).join('');
 }
 function renderSelect() {
   const i = SEL.idx, C = CHARS[i], own = owns(i);
-  tierBar($('chTiers'), TIERS, TIERF.ch, n => n === 'ALL' ? ORDER.length : ORDER.filter(k => tierOf(CHARS[k])[1] === n).length);
-  $('chGrid').innerHTML = ORDER.filter(k => TIERF.ch === 'ALL' || tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
+  if (!TIERF.ch) TIERF.ch = tierOf(C)[1];
+  tierBar($('chTiers'), TIERS, TIERF.ch, n => ORDER.filter(k => tierOf(CHARS[k])[1] === n).length);
+  $('chGrid').innerHTML = ORDER.filter(k => tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
     const c = CHARS[k], o = owns(k), tr = tierOf(c);
     return `<div class="card ${k === i ? 'sel' : ''} ${o ? '' : 'locked'}" data-ch="${k}" style="--tc:${tr[2]}">
       ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
@@ -4374,7 +4374,7 @@ function previewTick() {
   ctx = save;
 }
 const WSEL = { ch: 0, idx: -1 };
-function openWeapons(ch) { WSEL.ch = ch; WSEL.idx = equipOf(ch); $('wTitle').textContent = 'WEAPONS · ' + CHARS[ch].name.toUpperCase(); renderWeapons(); show('weapons'); }
+function openWeapons(ch) { WSEL.ch = ch; WSEL.idx = equipOf(ch); TIERF.w = ''; $('wTitle').textContent = 'WEAPONS · ' + CHARS[ch].name.toUpperCase(); renderWeapons(); show('weapons'); }
 const CLS_DESC = {
   fists: 'Fast punches and kicks.', blade: 'Balanced sword: 3-hit slash combo, thrust and low slash.', great: 'Huge two-handed slashes. Slow but brutal.',
   dual: 'A blade in each hand: rapid 4-hit combos.', dagger: 'Very fast stabs, short reach.', heavy: 'Two-handed smashes that shake the ground and launch.',
@@ -4397,8 +4397,9 @@ function renderWeapons() {
     return `<div class="card ${i === WSEL.idx ? 'sel' : ''} ${own ? '' : 'locked'}" data-w="${i}" style="--tc:${wTierOf(i)[2]};border-bottom-color:${wTierOf(i)[2]}">${tag}<img src="${wSrc(i)}" alt=""><div class="nm">${i >= 0 ? w.name.toUpperCase() : 'FISTS'}</div><div class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</div></div>`;
   };
   const all = [-1].concat(WEAPONS.map(w => w.id));
-  tierBar($('wTiers'), WTIERS.concat([[0, 'EXCLUSIVE', '#3ae8ff']]), TIERF.w, n => n === 'ALL' ? all.length : all.filter(j => wTierOf(j)[1] === n).length);
-  $('wGrid').innerHTML = all.filter(j => TIERF.w === 'ALL' || wTierOf(j)[1] === TIERF.w).map(card).join('');
+  if (!TIERF.w) TIERF.w = wTierOf(WSEL.idx)[1];
+  tierBar($('wTiers'), WTIERS.concat([[0, 'EXCLUSIVE', '#3ae8ff']]), TIERF.w, n => all.filter(j => wTierOf(j)[1] === n).length);
+  $('wGrid').innerHTML = all.filter(j => wTierOf(j)[1] === TIERF.w).map(card).join('');
   const i = WSEL.idx, w = i >= 0 ? WEAPONS[i] : null, st = weaponStats(i), own = ownsW(i);
   $('wDetail').innerHTML = `<img src="${wSrc(i)}" alt="">
     <div class="info"><div style="font-size:17px">${i >= 0 ? w.name.toUpperCase() : 'FISTS'} <span class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</span></div>
@@ -4589,14 +4590,15 @@ function togglePause() {
   if (!G || ['demo', 'guest', 'host'].includes(G.mode) || G.phase === 'over') return;
   G.paused = !G.paused; MUSIC.duck = G.paused ? .4 : 1; if (G.paused) show('pause'); else hideAll();
 }
-function flowCPU() { openSelect({ mode: 'cpu', cb: (i) => { PROF.sel = i; saveProf(); openTables('cpu'); }, back: () => show('menu') }); }
+const mainOk = () => { if (!owns(PROF.sel)) { PROF.sel = 0; saveProf(); } };
+function flowCPU() { mainOk(); openTables('cpu'); }
 function flowLocal() {
   openSelect({ mode: 'local', title: 'PLAYER 1 · CHOOSE', cb: (i) => {
     PROF.sel = i; saveProf();
     openSelect({ mode: 'local', p2: true, title: 'PLAYER 2 · CHOOSE', idx: i, cb: (j) => startMatch('local', { p0: { ch: i, wp: equipOf(i) }, p1: { ch: j, wp: equipOf(j) } }), back: flowLocal });
   }, back: () => show('menu') });
 }
-function flowOnline() { openSelect({ mode: 'online', cb: (i) => { PROF.sel = i; saveProf(); resetOnlineUI(); show('online'); }, back: () => show('menu') }); }
+function flowOnline() { mainOk(); resetOnlineUI(); show('online'); }
 function resetOnlineUI() { $('onChoose').style.display = 'block'; $('onWait').style.display = 'none'; netMsg(''); for (const b of document.querySelectorAll('[data-rounds]')) b.classList.toggle('on', +b.dataset.rounds === PROF.rounds);
   const T = PROF.table; $('onTable').innerHTML = `ARENA ${T + 1}: <b>${TABLES[T][0].toUpperCase()}</b> · REWARD <span class="coin" style="width:13px;height:13px;vertical-align:-2px"></span> ${cfmt(TABLES[T][1])} · ENTRY ${cfmt(stakeOf(T))}`; }
 document.addEventListener('click', e => {
@@ -4613,7 +4615,7 @@ document.addEventListener('click', e => {
     audioInit(); snd('ui'); const i = +bcard.dataset.boss, g = $('bGrid').getBoundingClientRect(), r = bcard.getBoundingClientRect();
     if (Math.abs(r.left + r.width / 2 - (g.left + g.width / 2)) > r.width * .25) { centerCard($('bGrid'), i, true); return; }
     if (!bossOpen(i)) { toast('BEAT ' + BOSSES[i - 1].name + ' FIRST'); return; }
-    openSelect({ mode: 'cpu', title: 'FIGHT ' + BOSSES[i].name + ' · CHOOSE', cb: (k) => { PROF.sel = k; saveProf(); startBoss(i, k); }, back: openBosses });
+    mainOk(); startBoss(i, PROF.sel);
     return;
   }
   const bdot = e.target.closest('[data-bdot]');
@@ -4661,7 +4663,7 @@ document.addEventListener('click', e => {
     if (VS.cfg && (VS.cfg.mode === 'host' || VS.cfg.mode === 'guest')) { netCleanup(); resetOnlineUI(); show('online'); netMsg('You left the room. Your stake was returned.'); }
     else openTables('cpu');
   }
-  else if (a === 'tback') { if (TSEL.mode === 'cpu') flowCPU(); else { resetOnlineUI(); show('online'); } }
+  else if (a === 'tback') { if (TSEL.mode === 'cpu') show('menu'); else { resetOnlineUI(); show('online'); } }
   else if (a === 'back') show('menu');
   else if (a === 'selback') { if (SEL.back) SEL.back(); else show('menu'); }
   else if (a === 'selgo') {
@@ -4730,7 +4732,7 @@ function openBosses() {
     const open = bossOpen(B.i), beat = (PROF.bossW[B.i] || 0) > 0, C = CHARS[B.ch];
     return `<div class="acard bcard ${open ? '' : 'locked'} ${beat ? 'beat' : ''} ${B.i === 6 ? 'boss' : ''}" data-boss="${B.i}" style="--ac:${B.col}">
       <img class="abg" src="${st(B.stage)}" alt=""><div class="ashade"></div>
-      <div class="anum">BOSS ${B.i + 1}</div><div class="acpu">${beat ? '&#10004; BEATEN x' + PROF.bossW[B.i] : open ? 'FREE FIGHT' : '&#128274; LOCKED'}</div>
+      <div class="anum">BOSS ${B.i + 1}</div><div class="acpu">${beat ? '&#10004; BEATEN x' + PROF.bossW[B.i] : open ? 'READY' : '&#128274; LOCKED'}</div>
       <div class="aname"><span>${B.name}</span><small>${B.title.toUpperCase()}</small></div>
       <div class="amid">
         <div class="ablk bport"><img src="${headSrc(B.ch)}" alt=""></div>
@@ -4739,7 +4741,7 @@ function openBosses() {
           <div class="bsts"><div class="bst"><i style="color:#ff5a5a">&#10084;</i><b>${B.hp}</b><span>HEALTH</span></div>
           <div class="bst"><i style="color:#ffd84a">&#9889;</i><b>+${Math.round((B.pow - 1) * 100)}%</b><span>POWER</span></div></div></div>
       </div>
-      <div class="aplay">${open ? '&#9876; FIGHT &middot; FREE' : '&#128274; BEAT ' + BOSSES[B.i - 1].name}</div></div>`;
+      <div class="aplay">${open ? '&#9876; FIGHT' : '&#128274; BEAT ' + BOSSES[B.i - 1].name}</div></div>`;
   }).join('');
   $('bDots').innerHTML = BOSSES.map(B => `<i data-bdot="${B.i}"></i>`).join('');
   updCoins(); show('bosses');
@@ -4748,20 +4750,22 @@ function openBosses() {
 }
 $('bGrid').addEventListener('scroll', () => requestAnimationFrame(() => cardScale($('bGrid'), $('bDots'))), { passive: true });
 
-// ---------------------------------------------------------------- v5.7 lucky spin: one free spin every 4 hours, extra spins cost coins
-const SPIN_FREE_MS = 4 * 3600 * 1000, SPIN_COST = 250;
+// ---------------------------------------------------------------- lucky spin: 5 free spins every 2 hours, then 250 coins a spin
+const SPIN_FREE_MS = 2 * 3600 * 1000, SPIN_COST = 250, SPIN_FREE_N = 5;
 // [label, kind, amount, weight, colour]
 const WHEEL = [['50', 'c', 50, 20, '#2d5ad8'], ['2', 'd', 2, 10, '#17a59a'], ['100', 'c', 100, 20, '#d8323a'], ['FIGHTER', 'f', 0, 2, '#7a3ad8'], ['200', 'c', 200, 15, '#e8742a'],
   ['5', 'd', 5, 6, '#1f8a9a'], ['300', 'c', 300, 12, '#2a9a4a'], ['12', 'd', 12, 3, '#3ae8ff'], ['500', 'c', 500, 8, '#c89a1e'], ['1000', 'c', 1000, 4, '#b8222a']];
 const SPIN = { busy: false, ang: 0 };
-const spinFree = () => Date.now() >= PROF.spinAt;
+// PROF.spinAt = when the free spins refill, PROF.spinLeft = free spins left until then
+const spinLeftNow = () => Date.now() >= PROF.spinAt ? SPIN_FREE_N : Math.max(0, PROF.spinLeft | 0);
+const spinFree = () => spinLeftNow() > 0;
 function updSpinBtn() {
   const b = $('spinBtn'); if (!b || !PROF) return; b.classList.toggle('free', spinFree());
   const go = $('spinGo'); if (!go || SPIN.busy || !$('spin').classList.contains('show')) return;
-  if (spinFree()) { go.innerHTML = 'SPIN &middot; FREE'; go.disabled = false; $('spinMsg').textContent = 'Your free spin is ready!'; }
-  else { const tm = Math.ceil((PROF.spinAt - Date.now()) / 60000), hh = Math.floor(tm / 60), mm = tm % 60;
-    go.innerHTML = `SPIN &middot; <span class="coin" style="vertical-align:-3px"></span> ${SPIN_COST}`; go.disabled = PROF.coins < SPIN_COST;
-    $('spinMsg').textContent = `Next free spin in ${hh ? hh + 'h ' : ''}${mm}m`; }
+  const left = spinLeftNow(), tm = Math.ceil((PROF.spinAt - Date.now()) / 60000), hh = Math.floor(tm / 60), mm = tm % 60, wait = Date.now() < PROF.spinAt ? ` · ${SPIN_FREE_N} new free spins in ${hh ? hh + 'h ' : ''}${mm}m` : '';
+  if (left > 0) { go.innerHTML = 'SPIN &middot; FREE'; go.disabled = false; $('spinMsg').textContent = `Free spins left: ${left} of ${SPIN_FREE_N}` + wait; }
+  else { go.innerHTML = `SPIN &middot; <span class="coin" style="vertical-align:-3px"></span> ${SPIN_COST}`; go.disabled = PROF.coins < SPIN_COST;
+    $('spinMsg').textContent = 'No free spins left' + wait; }
 }
 setInterval(updSpinBtn, 20000);
 function drawWheel() {
@@ -4787,9 +4791,9 @@ function drawWheel() {
 function openSpin() { if (!DIAIMG.complete) DIAIMG.onload = drawWheel; drawWheel(); $('spinRes').textContent = ''; $('spinRes').className = 'spinres'; updCoins(); show('spin'); updSpinBtn(); }
 function doSpin() {
   if (SPIN.busy) return;
-  const free = spinFree();
-  if (!free) { if (PROF.coins < SPIN_COST) { toast('NOT ENOUGH COINS'); return; } PROF.coins -= SPIN_COST; }
-  else PROF.spinAt = Date.now() + SPIN_FREE_MS;
+  if (Date.now() >= PROF.spinAt) { PROF.spinAt = Date.now() + SPIN_FREE_MS; PROF.spinLeft = SPIN_FREE_N; }   // refill starts its 2-hour clock now
+  if (PROF.spinLeft > 0) PROF.spinLeft--;
+  else { if (PROF.coins < SPIN_COST) { toast('NOT ENOUGH COINS'); return; } PROF.coins -= SPIN_COST; }
   saveProf(); updCoins();
   const tot = WHEEL.reduce((a, w) => a + w[3], 0); let r = Math.random() * tot, k = 0;
   while (r >= WHEEL[k][3]) { r -= WHEEL[k][3]; k++; }
@@ -5184,7 +5188,7 @@ function applyQ() {
   DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
 }
 try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.1' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.2' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 applyQ();
 updCoins();
