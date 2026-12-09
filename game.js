@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v6.2 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.3 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -118,7 +118,7 @@ const upCost = (i, lvl) => Math.round([500, 1200, 2500][lvl] * (1 + CHARS[i].bas
 const SKIN_PRICE = 300;
 // arenas: [name, reward, CPU level, stage used for the card art, entry fee]. Both players pay the entry fee; the winner gets the reward.
 const TABLES = [['Kochi Harbour', 400, 0, 21, 200], ['Alappuzha Backwaters', 5000, 0, 25, 2600], ['Kottayam Market', 20000, 1, 15, 11000],
-  ['Thrissur Grounds', 100000, 1, 0, 55000], ['Bengaluru Underground', 250000, 2, 7, 140000], ['Mumbai Arena', 500000, 2, 10, 280000], ['Dubai Kings\' Pit', 1000000, 3, 28, 580000]];
+  ['Thrissur Grounds', 100000, 1, 0, 55000], ['Bengaluru Underground', 250000, 2, 7, 140000], ['Mumbai Arena', 500000, 2, 10, 280000], ['Dubai Kings\' Pit', 1000000, 2, 28, 580000]];
 const ACOL = ['#e8742a', '#17a59a', '#2d5ad8', '#2a9a4a', '#7a3ad8', '#d8323a', '#c89a1e'];
 const arenaParts = T => { const n = TABLES[T][0], i = n.indexOf(' '); return [n.slice(0, i).toUpperCase(), n.slice(i + 1).toUpperCase()]; };
 const arenaImg = T => { const st = (window.STAGES || [])[TABLES[T][3]]; return st ? 'img/bg/' + st.f : ''; };
@@ -4287,6 +4287,7 @@ function openSelect(opts) {
   renderSelect(); show('select');
 }
 const TIERF = { ch: '', w: '' };
+const seasonOpen = n => !n || n <= 1 || BOSSES.filter(B => B.season === n - 1).every(B => (PROF.bossW[B.i] || 0) > 0);
 // weapons are ranked by price into the same tier names as fighters
 const WTIERS = [[300, 'ROOKIE', '#9aa0a8'], [600, 'SKILLED', '#5fd34a'], [850, 'VETERAN', '#3aa8ff'], [1100, 'ELITE', '#b06aff'], [1e9, 'LEGEND', '#ff3a4a']];
 const wTierOf = i => i < 0 ? WTIERS[0] : WEAPONS[i].dia ? [0, 'EXCLUSIVE', '#3ae8ff'] : WTIERS.find(t => WEAPONS[i].price <= t[0]);
@@ -4300,7 +4301,7 @@ function renderSelect() {
   $('chGrid').innerHTML = ORDER.filter(k => tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
     const c = CHARS[k], o = owns(k), tr = tierOf(c);
     return `<div class="card ${k === i ? 'sel' : ''} ${o ? '' : 'locked'}" data-ch="${k}" style="--tc:${tr[2]}">
-      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
+      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : !seasonOpen(c.season) ? `<div class="tag stag">&#128274; SEASON ${c.season}</div>` : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
       <img src="${headSrc(k)}" alt=""><div class="nm">${c.name.toUpperCase()}</div></div>`;
   }).join('');
   const tr = tierOf(C);
@@ -4327,7 +4328,8 @@ function renderSelect() {
   ws.querySelector('button').style.display = own ? '' : 'none';
   const go = $('selGo'), price = (n) => `<span class="coin" style="vertical-align:-3px"></span> ${fmt(n)}`;
   let msg = '';
-  if (!own && C.dia) { go.innerHTML = `UNLOCK <span class="dia" style="vertical-align:-3px"></span> ${fmt(C.dia)}`; go.disabled = PROF.dia < C.dia; go.className = 'btn small blue'; msg = PROF.dia < C.dia ? `Exclusive fighter: needs ${fmt(C.dia - PROF.dia)} more diamonds. Beat bosses to earn diamonds.` : 'Exclusive fighter, only for diamonds.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
+  if (!own && !seasonOpen(C.season)) { go.innerHTML = '&#128274; SEASON ' + C.season; go.disabled = true; go.className = 'btn small'; msg = `Unlocks in Season ${C.season}: beat all Season ${C.season - 1} bosses.`; }
+  else if (!own && C.dia) { go.innerHTML = `UNLOCK <span class="dia" style="vertical-align:-3px"></span> ${fmt(C.dia)}`; go.disabled = PROF.dia < C.dia; go.className = 'btn small blue'; msg = PROF.dia < C.dia ? `Exclusive fighter: needs ${fmt(C.dia - PROF.dia)} more diamonds. Beat bosses to earn diamonds.` : 'Exclusive fighter, only for diamonds.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
   else if (!own) { go.innerHTML = 'UNLOCK ' + price(C.price); go.disabled = PROF.coins < C.price; go.className = 'btn small gold'; msg = PROF.coins < C.price ? `Need ${fmt(C.price - PROF.coins)} more coins. Win matches to earn them.` : 'Unlocking also gives you their signature weapon.'; if (tab !== 'fighters') msg = 'Unlock this fighter first.'; }
   else if (tab === 'power') {
     if (up >= 3) { go.textContent = 'MAXED'; go.disabled = true; go.className = 'btn small'; msg = 'This power is fully upgraded.'; }
@@ -4343,7 +4345,7 @@ function renderSelect() {
 }
 function buyChar(i) {
   const C = CHARS[i];
-  if (owns(i)) return;
+  if (owns(i) || !seasonOpen(C.season)) return;
   if (C.dia) { if (PROF.dia < C.dia) return; PROF.dia -= C.dia; } else { if (PROF.coins < C.price) return; PROF.coins -= C.price; }
   PROF.chars.push(C.id);
   if (C.sig >= 0 && !PROF.weps.includes(C.sig)) PROF.weps.push(C.sig);
@@ -4374,7 +4376,7 @@ function previewTick() {
   ctx = save;
 }
 const WSEL = { ch: 0, idx: -1 };
-function openWeapons(ch) { WSEL.ch = ch; WSEL.idx = equipOf(ch); TIERF.w = ''; $('wTitle').textContent = 'WEAPONS · ' + CHARS[ch].name.toUpperCase(); renderWeapons(); show('weapons'); }
+function openWeapons(ch) { WSEL.ch = ch; WSEL.idx = equipOf(ch); TIERF.w = ''; $('wTabs').style.display = SEL.mode === 'shop' ? '' : 'none'; $('wTitle').textContent = SEL.mode === 'shop' ? 'STORE' : 'WEAPONS · ' + CHARS[ch].name.toUpperCase(); renderWeapons(); show('weapons'); }
 const CLS_DESC = {
   fists: 'Fast punches and kicks.', blade: 'Balanced sword: 3-hit slash combo, thrust and low slash.', great: 'Huge two-handed slashes. Slow but brutal.',
   dual: 'A blade in each hand: rapid 4-hit combos.', dagger: 'Very fast stabs, short reach.', heavy: 'Two-handed smashes that shake the ground and launch.',
@@ -4393,7 +4395,7 @@ function renderWeapons() {
   const ch = WSEL.ch, eq = equipOf(ch);
   const card = (i) => {
     const own = ownsW(i), w = i >= 0 ? WEAPONS[i] : null;
-    const tag = i === eq ? '<div class="tag ok">EQUIPPED</div>' : own ? '' : w.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(w.dia)}</div>` : `<div class="tag"><span class="coin"></span>${w.price}</div>`;
+    const tag = i === eq ? '<div class="tag ok">EQUIPPED</div>' : own ? '' : w.season && !seasonOpen(w.season) ? `<div class="tag stag">&#128274; SEASON ${w.season}</div>` : w.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(w.dia)}</div>` : `<div class="tag"><span class="coin"></span>${w.price}</div>`;
     return `<div class="card ${i === WSEL.idx ? 'sel' : ''} ${own ? '' : 'locked'}" data-w="${i}" style="--tc:${wTierOf(i)[2]};border-bottom-color:${wTierOf(i)[2]}">${tag}<img src="${wSrc(i)}" alt=""><div class="nm">${i >= 0 ? w.name.toUpperCase() : 'FISTS'}</div><div class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</div></div>`;
   };
   const all = [-1].concat(WEAPONS.map(w => w.id));
@@ -4406,11 +4408,12 @@ function renderWeapons() {
     <div class="power" style="margin:2px 0">${CLS_DESC[i >= 0 ? w.cls : 'fists']}</div>
     <div class="stats">${statBar('DAMAGE', st.dmg)}${statBar('SPEED', st.spd)}${statBar('RANGE', st.rng)}</div></div>`;
   const go = $('wGo');
-  if (!own && w.dia) { go.innerHTML = `BUY <span class="dia" style="vertical-align:-3px"></span> ${fmt(w.dia)}`; go.disabled = PROF.dia < w.dia; go.className = 'btn small blue'; }
+  if (!own && w.season && !seasonOpen(w.season)) { go.innerHTML = '&#128274; SEASON ' + w.season; go.disabled = true; go.className = 'btn small'; }
+  else if (!own && w.dia) { go.innerHTML = `BUY <span class="dia" style="vertical-align:-3px"></span> ${fmt(w.dia)}`; go.disabled = PROF.dia < w.dia; go.className = 'btn small blue'; }
   else if (!own) { go.innerHTML = `BUY <span class="coin" style="vertical-align:-3px"></span> ${w.price}`; go.disabled = PROF.coins < w.price; go.className = 'btn small gold'; }
   else if (i === eq) { go.textContent = 'EQUIPPED'; go.disabled = true; go.className = 'btn small'; }
   else { go.textContent = 'EQUIP'; go.disabled = false; go.className = 'btn small red'; }
-  $('wMsg').textContent = !own && w.dia ? (PROF.dia < w.dia ? `Exclusive weapon: needs ${fmt(w.dia - PROF.dia)} more diamonds.` : 'Exclusive weapon, only for diamonds.') : !own && PROF.coins < w.price ? `Need ${w.price - PROF.coins} more coins.` : '';
+  $('wMsg').textContent = !own && w.season && !seasonOpen(w.season) ? `Unlocks in Season ${w.season}: beat all Season ${w.season - 1} bosses.` : !own && w.dia ? (PROF.dia < w.dia ? `Exclusive weapon: needs ${fmt(w.dia - PROF.dia)} more diamonds.` : 'Exclusive weapon, only for diamonds.') : !own && PROF.coins < w.price ? `Need ${w.price - PROF.coins} more coins.` : '';
   updCoins();
 }
 
@@ -4424,7 +4427,7 @@ function startDemo() {
 }
 function cpuPick(lv, avoid, T) {
   const capC = [3500, 14000, 1e9, 1e9][lv], pool0 = CHARS.map((c, i) => i).filter(i => CHARS[i].base <= capC && i !== avoid && (lv < 3 || CHARS[i].base >= 22000));
-  const pool1 = pool0.filter(i => !CHARS[i].dia), ch = pool1[Math.random() * pool1.length | 0];
+  const pool1 = pool0.filter(i => !CHARS[i].dia && !CHARS[i].season), ch = pool1[Math.random() * pool1.length | 0];
   const cap = [500, 950, 99999, 99999][lv];
   let wp = CHARS[ch].sig;
   if (lv === 3) { const top = WEAPONS.filter(w => !w.dia).sort((a, b) => b.price - a.price).slice(0, 8); wp = Math.random() < .5 && wp >= 0 ? wp : top[Math.random() * top.length | 0].id; }
@@ -4607,17 +4610,19 @@ document.addEventListener('click', e => {
   const tf = e.target.closest('[data-tierf]');
   if (tf) { audioInit(); snd('ui'); if (tf.parentElement.id === 'wTiers') { TIERF.w = tf.dataset.tierf; renderWeapons(); $('wGrid').scrollTop = 0; } else { TIERF.ch = tf.dataset.tierf; renderSelect(); $('chGrid').scrollTop = 0; } return; }
   const tb = e.target.closest('[data-tab]');
-  if (tb) { audioInit(); snd('ui'); if (tb.dataset.tab === 'weapons') { if (owns(SEL.idx)) openWeapons(SEL.idx); else toast('UNLOCK THIS FIGHTER FIRST'); } else { SEL.tab = tb.dataset.tab; renderSelect(); } return; }
+  if (tb) { audioInit(); snd('ui'); if (tb.dataset.tab === 'weapons') { if (OVL === 'weapons') return; if (owns(SEL.idx)) openWeapons(SEL.idx); else toast('UNLOCK THIS FIGHTER FIRST'); } else { SEL.tab = tb.dataset.tab; renderSelect(); if (OVL !== 'select') show('select'); } return; }
   const skb = e.target.closest('[data-sk]');
   if (skb) { audioInit(); snd('ui'); SEL.sk = +skb.dataset.sk; renderSelect(); return; }
   const bcard = e.target.closest('[data-boss]');
   if (bcard) {
     audioInit(); snd('ui'); const i = +bcard.dataset.boss, g = $('bGrid').getBoundingClientRect(), r = bcard.getBoundingClientRect();
-    if (Math.abs(r.left + r.width / 2 - (g.left + g.width / 2)) > r.width * .25) { centerCard($('bGrid'), i, true); return; }
+    if (Math.abs(r.left + r.width / 2 - (g.left + g.width / 2)) > r.width * .25) { centerCard($('bGrid'), i % 7, true); return; }
     if (!bossOpen(i)) { toast('BEAT ' + BOSSES[i - 1].name + ' FIRST'); return; }
     mainOk(); startBoss(i, PROF.sel);
     return;
   }
+  const bs = e.target.closest('[data-bseason]');
+  if (bs) { audioInit(); snd('ui'); const n = +bs.dataset.bseason; if (!seasonOpen(n)) { toast('BEAT ALL SEASON ' + (n - 1) + ' BOSSES FIRST'); return; } BSEL.season = n; openBosses(); return; }
   const bdot = e.target.closest('[data-bdot]');
   if (bdot) { centerCard($('bGrid'), +bdot.dataset.bdot, true); return; }
   const tdot = e.target.closest('[data-dot]');
@@ -4680,7 +4685,7 @@ document.addEventListener('click', e => {
   else if (a === 'wback') { renderSelect(); show('select'); }
   else if (a === 'wgo') {
     const i = WSEL.idx, C = CHARS[WSEL.ch];
-    if (!ownsW(i)) { const w = WEAPONS[i]; if (w.dia ? PROF.dia >= w.dia : PROF.coins >= w.price) { if (w.dia) PROF.dia -= w.dia; else PROF.coins -= w.price; PROF.weps.push(i); PROF.equip[C.id] = i; saveProf(); snd('buy'); toast(w.name.toUpperCase() + ' BOUGHT & EQUIPPED'); } }
+    if (!ownsW(i)) { const w = WEAPONS[i]; if (w.season && !seasonOpen(w.season)) return; if (w.dia ? PROF.dia >= w.dia : PROF.coins >= w.price) { if (w.dia) PROF.dia -= w.dia; else PROF.coins -= w.price; PROF.weps.push(i); PROF.equip[C.id] = i; saveProf(); snd('buy'); toast(w.name.toUpperCase() + ' BOUGHT & EQUIPPED'); } }
     else { PROF.equip[C.id] = i; saveProf(); toast('EQUIPPED ON ' + C.name.toUpperCase()); }
     renderWeapons();
   }
@@ -4703,18 +4708,32 @@ document.addEventListener('click', e => {
 });
 // ---------------------------------------------------------------- v5.7 boss fights: 7 giant bosses, free to fight, pay out diamonds
 // [boss name, title, fighter it is built on, health, power x, size, diamonds for the first win (half on later wins), weapon, stage, colour]
-const BOSSES = [['GHATAK', 'The Butcher', 'headsman', 210, 1.12, 1.1, 100, 13, 23, '#b8322a'], ['KALLAN', 'Living Mountain', 'granite', 250, 1.18, 1.16, 200, 14, 14, '#8a7a5a'],
-  ['RAKTHA', 'The Blood Lord', 'vlad', 270, 1.24, 1.12, 350, 2, 13, '#8e1f2a'], ['AGNI', 'Dragon King', 'drakon', 300, 1.3, 1.16, 500, 51, 3, '#e8742a'],
-  ['SAMUDRA', 'Terror of the Deep', 'leviathan', 330, 1.36, 1.18, 750, 52, 33, '#1f8a9a'], ['PRALAYA', 'The Burning End', 'ifrit', 360, 1.42, 1.18, 1000, 54, 18, '#ff5a1a'],
-  ['OMEGA PRIME', 'Final Boss', 'omega', 420, 1.5, 1.22, 1500, 53, 30, '#ffd84a']].map((b, i) => ({ i, name: b[0], title: b[1], ch: Math.max(0, CHARS.findIndex(C => C.id === b[2])),
-  hp: b[3], pow: b[4], sz: b[5], dia: b[6], wp: b[7], stage: b[8], col: b[9] }));
+// [boss name, title, fighter it is built on, health, power x, size, diamonds for the first win (half on later wins), weapon, stage, colour]
+// Season 1 needs a strong Master / Legend fighter; seasons 2 and 3 need Legends or Exclusives with power upgrades.
+const BOSSES = [
+  ['GHATAK', 'The Butcher', 'headsman', 280, 1.3, 1.1, 150, 13, 23, '#b8322a'], ['KALLAN', 'Living Mountain', 'granite', 320, 1.35, 1.16, 250, 14, 14, '#8a7a5a'],
+  ['RAKTHA', 'The Blood Lord', 'vlad', 350, 1.4, 1.12, 400, 2, 13, '#8e1f2a'], ['AGNI', 'Dragon King', 'drakon', 390, 1.46, 1.16, 600, 51, 3, '#e8742a'],
+  ['SAMUDRA', 'Terror of the Deep', 'leviathan', 430, 1.52, 1.18, 850, 52, 33, '#1f8a9a'], ['PRALAYA', 'The Burning End', 'ifrit', 470, 1.58, 1.18, 1100, 54, 18, '#ff5a1a'],
+  ['OMEGA PRIME', 'Season 1 Final Boss', 'omega', 520, 1.66, 1.22, 1600, 53, 30, '#ffd84a'],
+  ['VIPER QUEEN', 'Stone Gaze', 'gorgona', 560, 1.7, 1.14, 1800, 53, 10, '#c03aff'], ['NULL', 'The Void Walker', 'nihil', 600, 1.74, 1.16, 2200, 58, 20, '#7a3ad8'],
+  ['MECHA RAJA', 'Steel Emperor', 'titan', 650, 1.78, 1.2, 2600, 56, 2, '#3ae8ff'], ['SHADOW RONIN', 'Thousand Cuts', 'yami', 690, 1.83, 1.14, 3000, 50, 16, '#ff3a8a'],
+  ['PHANTOM', 'The Unseen', 'wraith', 730, 1.88, 1.16, 3500, 55, 21, '#6a8aff'], ['BONE KING', 'Lord of the Dead', 'mortis', 780, 1.93, 1.18, 4000, 58, 22, '#b06aff'],
+  ['EMPEROR X', 'Season 2 Final Boss', 'zenith', 840, 2.0, 1.24, 5000, 56, 10, '#3ae8ff'],
+  ['STORM TITAN', 'Sky Breaker', 'thunra', 880, 2.04, 1.2, 5500, 55, 29, '#ffe94a'], ['FROST GIANT', 'The Long Winter', 'ymir', 930, 2.08, 1.26, 6000, 57, 8, '#8fe6ff'],
+  ['HELL GATE', 'Lord of Fire', 'malphas', 980, 2.12, 1.2, 7000, 58, 18, '#ff4a1a'], ['GOLDEN BULL', 'Unstoppable', 'taurus', 1030, 2.17, 1.26, 8000, 51, 11, '#d8a93a'],
+  ['FALLEN ANGEL', 'Broken Halo', 'seraph', 1090, 2.22, 1.2, 9000, 57, 31, '#fff2b0'], ['DRAGON EMPEROR', 'Heaven\'s Wrath', 'ryujin', 1150, 2.3, 1.28, 11000, 54, 3, '#ff8a2a'],
+  ['THE ETERNAL', 'Final Boss of All', 'omega', 1250, 2.4, 1.3, 15000, 58, 30, '#ffd84a']
+].map((b, i) => ({ i, name: b[0], title: b[1], ch: Math.max(0, CHARS.findIndex(C => C.id === b[2])), hp: b[3], pow: b[4], sz: b[5], dia: b[6], wp: b[7], stage: b[8], col: b[9], season: 1 + (i / 7 | 0) }));
+const SEASONS = [['SEASON 1', 'KERALA UNDERWORLD', '#d8323a'], ['SEASON 2', 'NEON EMPIRE', '#9a4aff'], ['SEASON 3', 'CELESTIAL WAR', '#e8b52a']];
+const BSEL = { season: 1 };
 const bossOpen = i => i === 0 || (PROF.bossW[i - 1] || 0) > 0;
+window.__BOSSES = BOSSES;
 function applyBoss(f, bi) {
   const B = BOSSES[bi], C = CHARS[f.ch];
-  f.boss = Object.assign(Object.create(C), { hp: B.hp, pow: C.pow * B.pow, spd: C.spd * 1.05 }); f.sz = B.sz; f.hp = f.maxHp; f.hpShow = f.hp;
+  f.boss = Object.assign(Object.create(C), { hp: B.hp, pow: C.pow * B.pow, spd: C.spd * (B.season === 1 ? 1.05 : 1.1) }); f.sz = B.sz; f.hp = f.maxHp; f.hpShow = f.hp;
 }
 function startBoss(bi, me) {
-  const B = BOSSES[bi]; PROF.lastBoss = bi; saveProf();
+  const B = BOSSES[bi]; PROF.lastBoss = bi; BSEL.season = B.season; saveProf();
   startMatch('cpu', { lv: 3, p0: pickOf(me), p1: { ch: B.ch, wp: B.wp, up: 3, sk: 0 }, n1: B.name, av1: ['c:' + CHARS[B.ch].id, ''], stage: B.stage, boss: bi });
 }
 function centerCard(g, i, smooth) { const c = g.children[i]; if (c) g.scrollTo({ left: c.offsetLeft - (g.clientWidth - c.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' }); }
@@ -4726,13 +4745,16 @@ function cardScale(g, dots) {
 }
 function openBosses() {
   const st = i => { const L = window.STAGES || []; return L.length ? 'img/bg/' + L[i % L.length].f : ''; }, dia = '<span class="dia"></span>';
-  const won = BOSSES.filter(B => PROF.bossW[B.i]).length;
-  $('bTitle').innerHTML = `BOSS FIGHTS <small>${won}/7 BEATEN</small>`;
-  $('bGrid').innerHTML = BOSSES.map(B => {
+  if (!seasonOpen(BSEL.season)) BSEL.season = 1;
+  const SB = BOSSES.filter(B => B.season === BSEL.season), won = SB.filter(B => PROF.bossW[B.i]).length, SN = SEASONS[BSEL.season - 1];
+  $('bTitle').innerHTML = `${SN[0]} <span>${SN[1]}</span> <small>${won}/7</small>`;
+  $('bosses').style.setProperty('--sc', SN[2]); $('bosses').dataset.season = BSEL.season;
+  $('bSeasons').innerHTML = SEASONS.map((x, k) => `<button data-bseason="${k + 1}" class="${BSEL.season === k + 1 ? 'on' : ''} ${seasonOpen(k + 1) ? '' : 'lock'}" style="--tc:${x[2]}">${seasonOpen(k + 1) ? '' : '&#128274; '}${x[0]}</button>`).join('');
+  $('bGrid').innerHTML = SB.map(B => {
     const open = bossOpen(B.i), beat = (PROF.bossW[B.i] || 0) > 0, C = CHARS[B.ch];
-    return `<div class="acard bcard ${open ? '' : 'locked'} ${beat ? 'beat' : ''} ${B.i === 6 ? 'boss' : ''}" data-boss="${B.i}" style="--ac:${B.col}">
+    return `<div class="acard bcard ${open ? '' : 'locked'} ${beat ? 'beat' : ''} ${B.i % 7 === 6 ? 'boss' : ''}" data-boss="${B.i}" style="--ac:${B.col}">
       <img class="abg" src="${st(B.stage)}" alt=""><div class="ashade"></div>
-      <div class="anum">BOSS ${B.i + 1}</div><div class="acpu">${beat ? '&#10004; BEATEN x' + PROF.bossW[B.i] : open ? 'READY' : '&#128274; LOCKED'}</div>
+      <div class="anum">BOSS ${B.i % 7 + 1}</div><div class="acpu">${beat ? '&#10004; BEATEN x' + PROF.bossW[B.i] : open ? 'READY' : '&#128274; LOCKED'}</div>
       <div class="aname"><span>${B.name}</span><small>${B.title.toUpperCase()}</small></div>
       <div class="amid">
         <div class="ablk bport"><img src="${headSrc(B.ch)}" alt=""></div>
@@ -4743,10 +4765,10 @@ function openBosses() {
       </div>
       <div class="aplay">${open ? '&#9876; FIGHT' : '&#128274; BEAT ' + BOSSES[B.i - 1].name}</div></div>`;
   }).join('');
-  $('bDots').innerHTML = BOSSES.map(B => `<i data-bdot="${B.i}"></i>`).join('');
+  $('bDots').innerHTML = SB.map((B, k) => `<i data-bdot="${k}"></i>`).join('');
   updCoins(); show('bosses');
-  const first = BOSSES.findIndex(B => bossOpen(B.i) && !PROF.bossW[B.i]);
-  requestAnimationFrame(() => { centerCard($('bGrid'), first >= 0 ? first : (PROF.lastBoss || 0), false); cardScale($('bGrid'), $('bDots')); });
+  const first = SB.findIndex(B => bossOpen(B.i) && !PROF.bossW[B.i]), lastK = SB.findIndex(B => B.i === PROF.lastBoss);
+  requestAnimationFrame(() => { centerCard($('bGrid'), first >= 0 ? first : Math.max(0, lastK), false); cardScale($('bGrid'), $('bDots')); });
 }
 $('bGrid').addEventListener('scroll', () => requestAnimationFrame(() => cardScale($('bGrid'), $('bDots'))), { passive: true });
 
@@ -5108,7 +5130,8 @@ function awardCoins() {
     const first = !PROF.bossW[bi], dia = won ? (first ? BOSSES[bi].dia : Math.round(BOSSES[bi].dia / 2)) : 0;
     if (won) { PROF.bossW[bi] = (PROF.bossW[bi] || 0) + 1; PROF.dia += dia; }
     saveProf();
-    return (G.reward = { r: 0, dia, net: 0, boss: bi, first, why: BOSSES[bi].name + (won ? (first ? ' DEFEATED · first win bonus' : ' defeated again · half reward') : ' wins this time · boss fights are free, try again!') });
+    const newSeason = won && first && bi % 7 === 6 && bi < 20 ? ' · SEASON ' + (BOSSES[bi].season + 1) + ' UNLOCKED: new bosses, Legends and weapons!' : '';
+    return (G.reward = { r: 0, dia, net: 0, boss: bi, first, why: BOSSES[bi].name + newSeason + (won ? (first ? ' DEFEATED · first win bonus' : ' defeated again · half reward') : ' wins this time · boss fights are free, try again!') });
   }
   saveProf();
   const fee = T != null ? stakeOf(T) : 0;
@@ -5188,7 +5211,7 @@ function applyQ() {
   DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
 }
 try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.2' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.3' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 applyQ();
 updCoins();

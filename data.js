@@ -251,8 +251,15 @@ const WEAPONS = [
   ['Dragon Fang Axe', 'heavy', 1.7, .86, 0, 'fire', null, 800, 12],
   ['Thunder Spear', 'pole', 1.55, 1.08, 0, 'laser', null, 1200, 20],
   ['Void Blaster', 'gun', 1.0, 1.0, 0, 'plasma', { k: 'plasma', spd: 18, dmg: 16, cd: 46 }, 1800, 30],
-  ['Celestial Blade', 'blade', 1.75, 1.15, 0, 'gold', null, 2500, 49]
-].map((w, i) => ({ id: i, name: w[0], cls: w[1], dmg: w[2], spd: w[3], price: w[4], el: w[5], pr: w[6] || null, dia: w[7] || 0, spr: w[8] }));
+  ['Celestial Blade', 'blade', 1.75, 1.15, 0, 'gold', null, 2500, 49],
+  // ---- v6.3: season 2 / 3 weapons (diamonds, unlock with the season) and the exclusive heroes' own weapons
+  ['Storm Rifle', 'gun', 1.0, 1.0, 0, 'laser', { k: 'laser', spd: 36, dmg: 7, cd: 40, burst: 3 }, 3000, 33, 2],
+  ['Rail Cannon', 'gun', 1.0, 1.0, 0, 'plasma', { k: 'plasma', spd: 22, dmg: 20, cd: 56 }, 4000, 32, 2],
+  ['Sun Lance', 'pole', 1.85, 1.05, 0, 'gold', null, 5000, 21, 3],
+  ['Abyss Blade', 'great', 2.0, .92, 0, 'plasma', null, 6000, 1, 3],
+  ['Hunter Spear', 'pole', 1.6, 1.1, 0, 'steel', null, 1500, 20],
+  ['Arc Gauntlet', 'fist', 1.7, 1.15, 0, 'laser', null, 1500, 42]
+].map((w, i) => ({ id: i, name: w[0], cls: w[1], dmg: w[2], spd: w[3], price: w[4], el: w[5], pr: w[6] || null, dia: w[7] || 0, spr: w[8], season: w[9] || 0 }));
 if (window.SPRITES) for (const w of WEAPONS) if (w.spr != null) SPRITES.weapons[w.id] = SPRITES.weapons[w.spr];
 const ELEM = { steel: '#ffffff', wood: '#f3e6c8', ice: '#a6ecff', fire: '#ffae3d', gold: '#ffe08a', laser: '#7fdcff', plasma: '#86ffd2', bullet: '#fff2a0' };
 
@@ -433,6 +440,27 @@ const NEW_FIGHTERS = [
   ['garuda', 'Garuda', 32000, 130, 1.25, 1.32, 21, 'robe', ['wings'], { head: 'halo', skin: '#d89a5a', hair: '#8e1f1f', eye: '#ffd84a' }, { t: '#e8742a', a: '#ffd84a', l: '#8e3a1a', wing: '#ff8a2a', g: '#ffb84a' }, ['dragon', 'fire', 5, 'Sky Talon'], ['skydrop', 'Garuda Drop']],
   ['yaksha', 'Yaksha', 32500, 150, 1.1, 1.34, 29, 'bare', ['wings'], { head: 'demon', skin: '#2a5ad8', eye: '#ffe94a' }, { t: '#2a5ad8', a: '#141428', l: '#141428', bare: 1, wing: '#141440', g: '#6a8aff' }, ['vortex', 'void', 5, 'Night Hunger'], ['abyss', 'Yaksha Gate', 'hands']],
   ['zenith', 'ZENITH', 33000, 155, 1.2, 1.38, 49, 'robot', ['wings'], { head: 'robot', kind: 'omega', c1: '#f4f4f8', c2: '#3ae8ff', eye: '#3ae8ff' }, { t: '#e8e8ee', a: '#3ae8ff', l: '#c8c8d0', hand: '#d8d8e0', wing: 'energy', g: '#3ae8ff' }, ['beam', 'plasma', 5, 'Zenith Ray'], ['orbital', 'Zenith Strike']],
+  // ---- v6.3 EXCLUSIVE heroes (original characters)
+  ['vajra', 'Vajra', 33500, 130, 1.4, 1.34, 60, 'gi', ['scarf'], { head: 'ninja', c1: '#1a3a8a', c2: '#ffe94a', skin: '#c88a5a' }, { t: '#1a3a8a', a: '#ffe94a', l: '#14245a', scarf: '#ffe94a', g: '#ffe94a' }, ['phantom', 'lightning', 5, 'Lightning Sprint'], ['lightning', 'Thunder Rush']],
+  ['silkviper', 'Silk Viper', 34000, 125, 1.35, 1.33, -1, 'gi', [], { head: 'ninja', c1: '#141414', c2: '#3ad86a', skin: '#d8a888' }, { t: '#141414', a: '#3ad86a', l: '#0e0e0e', g: '#3ad86a' }, ['hook', 'poison', 5, 'Silk Snare'], ['coil', 'Silk Cocoon']],
+  ['aethon', 'Aethon', 34500, 140, 1.2, 1.36, -1, 'royal', ['cape'], { head: 'halo', skin: '#e8c8a8', hair: '#141418', eye: '#ff4a2a' }, { t: '#f4f2ea', a: '#d8a93a', l: '#2a3a8a', cape: '#d8a93a', capeIn: '#8e1f1f', g: '#ff6a3a' }, ['beam', 'holy', 5, 'Sun Eyes'], ['sunbeam', 'Solar Judgement']],
+  ['voltknight', 'Volt Knight', 35000, 150, 1.05, 1.36, 32, 'robot', ['pads'], { head: 'robot', kind: 'heavy', c1: '#1f6a6a', c2: '#c8d8e0', eye: '#3affd8' }, { t: '#1f6a6a', a: '#c8d8e0', l: '#164e4e', hand: '#1f6a6a', g: '#3affd8' }, ['barrage', 'plasma', 5, 'Micro Missiles'], ['overload', 'Reactor Burst']],
+  ['velan', 'Velan', 35500, 150, 1.15, 1.37, 59, 'bare', [], { head: 'viking', skin: '#8a5a3a', beard: '#2a1a12', metal: '#6a4a2a' }, { t: '#8a5a3a', a: '#c8823a', l: '#4a3a22', hand: '#8a5a3a', fore: '#8a5a3a', bare: 1, g: '#ffb84a' }, ['phantom', 'earth', 5, 'Tiger Pounce'], ['impale', "Hunter's Spear"]],
+  ['shades', 'Shades', 36000, 145, 1.1, 1.38, 17, 'jacket', [], { head: 'cyborg', skin: '#c8885a', hair: '#141414', metal: '#0a0a0a', eye: '#0a0a0a' }, { t: '#e8e4dc', a: '#141414', l: '#141414', g: '#ff3a3a' }, ['berserk', 'blood', 5, 'Mass Entry'], ['headpop', 'Shades Off']],
+  // ---- v6.3 LEGEND, season 2
+  ['kaiju', 'Kaiju', 33000, 155, .85, 1.3, 12, 'scales', ['tail'], { head: 'dragon', skin: '#3a8a4a', c2: '#d8f04a', eye: '#ff3a2a' }, { t: '#3a8a4a', a: '#d8f04a', l: '#2a6a3a', hand: '#3a8a4a', fore: '#3a8a4a', tail: '#3a8a4a', g: '#8aff4a' }, ['eruption', 'earth', 5, 'Atomic Stomp'], ['bigfoot', 'City Crusher']],
+  ['vortexa', 'Vortexa', 33500, 120, 1.2, 1.3, 40, 'robe', [], { head: 'witch', skin: '#bfe6f8', hair: '#3ae8ff', c1: '#1a1a2a', c2: '#3ae8ff' }, { t: '#1a2a3a', a: '#3ae8ff', l: '#141e2a', hand: '#bfe6f8', g: '#3ae8ff' }, ['vortex', 'wind', 5, 'Eye of the Storm'], ['gas', 'Tempest Choke']],
+  ['nightmare', 'Nightmare', 34000, 125, 1.2, 1.31, 28, 'cloak', [], { head: 'hood', inner: 'eyes', c1: '#1a0a14', eye: '#ff2a4a' }, { t: '#1a0a14', a: '#5a0a1a', l: '#140a10', hand: '#3a2a32', g: '#ff2a4a' }, ['clone', 'shadow', 5, 'Bad Dream'], ['shadow', 'Never Wake']],
+  ['sentinel', 'Sentinel', 34500, 155, .9, 1.31, 38, 'robot', ['pads'], { head: 'robot', kind: 'heavy', c1: '#e8e8ee', c2: '#d8323a', eye: '#ff3a2a' }, { t: '#e8e8ee', a: '#d8323a', l: '#c8c8d0', hand: '#d8d8e0', g: '#ff3a2a' }, ['meteor', 'plasma', 5, 'Purge Protocol'], ['press', 'Crushed']],
+  ['raijin', 'Raijin', 35000, 125, 1.22, 1.32, 14, 'cyber', [], { head: 'elemental', kind: 'storm' }, { t: '#2a1a48', a: '#c06aff', l: '#1e1438', hand: '#3a2a68', g: '#c06aff' }, ['thunder', 'lightning', 5, 'Purple Storm'], ['lightning', 'Sky Splitter']],
+  ['crimsononi', 'Crimson Oni', 36000, 150, 1.0, 1.33, 13, 'bare', ['pads'], { head: 'demon', skin: '#d8323a', eye: '#ffe94a' }, { t: '#d8323a', a: '#141414', l: '#2a1a1a', bare: 1, g: '#ff6a2a' }, ['berserk', 'fire', 5, 'Oni Rage'], ['crush', 'Demon Slam']],
+  // ---- v6.3 LEGEND, season 3
+  ['solaris', 'Solaris', 38000, 135, 1.15, 1.35, 9, 'robe', ['wings'], { head: 'halo', skin: '#f4d4b8', hair: '#ffd84a', eye: '#ffffff' }, { t: '#ffd84a', a: '#ffffff', l: '#e8c84a', wing: '#ffe9a0', g: '#fff2b0' }, ['beam', 'holy', 6, 'Solar Flare'], ['sunbeam', 'Supernova']],
+  ['abyssal', 'Abyssal', 38500, 150, 1.0, 1.35, 21, 'scales', [], { head: 'squid', skin: '#5a2a8a', eye: '#3affd8' }, { t: '#3a1a5a', a: '#3affd8', l: '#2a1448', hand: '#5a2a8a', fore: '#5a2a8a', g: '#3affd8' }, ['hook', 'water', 6, 'Deep Grip'], ['drown', 'Into the Trench']],
+  ['frostfang', 'Frostfang', 39000, 150, 1.05, 1.36, 11, 'fur', [], { head: 'viking', skin: '#d8e8f4', beard: '#ffffff', metal: '#8ac8e8', braid: 1 }, { t: '#8ac8e8', a: '#ffffff', l: '#5a8ab0', hand: '#d8e8f4', fore: '#d8e8f4', g: '#bff4ff' }, ['eruption', 'ice', 6, 'Frozen Spikes'], ['frostbite', 'Deep Freeze']],
+  ['inferno', 'Inferno', 40000, 135, 1.2, 1.37, 8, 'stone', [], { head: 'elemental', kind: 'fire' }, { t: '#1a1a3a', a: '#3a8aff', l: '#14142a', hand: '#1a2a5a', fore: '#1a1a3a', shoe: '#101020', g: '#3a8aff' }, ['meteor', 'fire', 6, 'Blue Hellfire'], ['incinerate', 'Blue Ashes', 'fire']],
+  ['dreadknight', 'Dread Knight', 41000, 160, .95, 1.38, 13, 'armor', ['pads', 'cape'], { head: 'skull', c1: '#d8d4c8', crown: '#2a2a32', eye: '#ff3a2a' }, { t: '#2a2a32', a: '#8e1f1f', l: '#1e1e24', cape: '#3a0a10', g: '#ff3a2a' }, ['cyclone', 'shadow', 6, 'Death March'], ['trophy', 'Dark Trophy']],
+  ['aurora', 'Aurora', 42000, 130, 1.25, 1.38, 7, 'royal', ['cape'], { head: 'crown', kind: 'ice', skin: '#f8e8f4', hair: '#ffb2d8', eye: '#ff6ac8' }, { t: '#f8d8ec', a: '#ff6ac8', l: '#e8b8d8', hand: '#f8e8f4', cape: '#c84a9a', g: '#ff9ad8' }, ['eruption', 'ice', 6, 'Crystal Bloom'], ['icicle', 'Frozen Rose']],
   ['omega', 'OMEGA', 30000, 145, 1.15, 1.3, 49, 'robot', ['wings'], { head: 'robot', kind: 'omega', c1: '#1a1a20', c2: '#ffd84a', eye: '#ffd84a' }, { t: '#1a1a20', a: '#ffd84a', l: '#141418', hand: '#2a2a30', wing: 'energy', g: '#ffd84a' }, ['clone', 'plasma', 5, 'Omega Protocol'], ['explode', 'Deletion']]
 ];
 (function () {
@@ -453,10 +481,11 @@ const NEW_FIGHTERS = [
   }
 })();
 const TIERS = [[1500, 'ROOKIE', '#9aa0a8'], [3500, 'SKILLED', '#5fd34a'], [7500, 'VETERAN', '#3aa8ff'], [14000, 'ELITE', '#b06aff'], [22000, 'MASTER', '#ff8a2a'], [1e9, 'LEGEND', '#ff3a4a'], [2e9, 'EXCLUSIVE', '#3ae8ff']];
-const DIA_PRICE = { kalari: 1000, adamant: 2500, garuda: 4500, yaksha: 7000, zenith: 10000 };
+const DIA_PRICE = { kalari: 1000, adamant: 2500, garuda: 4500, yaksha: 7000, zenith: 10000, vajra: 3000, silkviper: 3500, aethon: 5000, voltknight: 5500, velan: 6000, shades: 7500 };
+const SEASON_OF = { kaiju: 2, vortexa: 2, nightmare: 2, sentinel: 2, raijin: 2, crimsononi: 2, solaris: 3, abyssal: 3, frostfang: 3, inferno: 3, dreadknight: 3, aurora: 3 };
 // v3.9 prices: the top fighter costs 100,000; the rise is steeper the stronger the fighter (base = original power ranking)
 for (const C of CHARS) { C.base = C.price; const p = C.price * (1 + 7 / 3 * C.price / 30000); C.price = p < 10000 ? Math.round(p / 100) * 100 : Math.round(p / 500) * 500; }
-for (const C of CHARS) if (DIA_PRICE[C.id]) { C.dia = DIA_PRICE[C.id]; C.price = 9e6 + C.dia; }   // sorted last, never sold for coins
+for (const C of CHARS) { if (DIA_PRICE[C.id]) { C.dia = DIA_PRICE[C.id]; C.price = 9e6 + C.dia; } if (SEASON_OF[C.id]) C.season = SEASON_OF[C.id]; }   // sorted last, never sold for coins
 const tierOf = C => C.dia ? TIERS[6] : TIERS.find(t => C.base <= t[0]);
 
 // ---- v3.6 grab & throw (forward + KICK up close)

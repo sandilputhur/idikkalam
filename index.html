@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = '1583a1314c'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = '606957e8c2'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -447,6 +447,23 @@
   #chTiers{flex-direction:row !important;width:auto !important;overflow-x:auto;overflow-y:hidden;gap:5px !important;margin:0 0 6px}
   #chTiers button{flex-direction:row !important;padding:5px 10px !important;font-size:11px !important;line-height:normal !important}
   #chTiers button small{display:inline !important;margin-left:4px !important;font-size:9px !important}
+  /* v6.3 boss seasons: each season has its own colour theme */
+  #bosses{--sc:#d8323a;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--sc) 38%,#000) 0,#06030a 75%)}
+  #bosses[data-season="2"]{background:radial-gradient(ellipse at 50% 30%,#3a1270 0,#05030e 75%),#05030e}
+  #bosses[data-season="3"]{background:radial-gradient(ellipse at 50% 30%,#5a4210 0,#0a0702 75%),#0a0702}
+  #bTitle span{color:var(--sc)}
+  .bseasons{display:flex;gap:6px}
+  .bseasons button{font:inherit;font-size:11px;letter-spacing:1px;padding:5px 10px;border-radius:9px;border:2px solid #111;background:#22222a;color:var(--tc);cursor:pointer}
+  .bseasons button.on{background:var(--tc);color:#111}
+  .bseasons button.lock{opacity:.55}
+  .tag.stag{color:#ffb84a;font-size:9px !important}
+  #wTabs{display:flex}
+  #bosses .arwrap{background:radial-gradient(ellipse at 50% 30%,#5a0f14 0,#0b0306 75%)}
+  #bosses[data-season="2"] .arwrap{background:radial-gradient(ellipse at 50% 30%,#3a1270 0,#05030e 75%)}
+  #bosses[data-season="3"] .arwrap{background:radial-gradient(ellipse at 50% 30%,#5a4210 0,#0a0702 75%)}
+  #bTitle{font-size:clamp(14px,4.4vh,22px);white-space:nowrap}
+  #bTitle small{font-size:.6em}
+  .bseasons button{white-space:nowrap;padding:4px 9px;font-size:10px}
 </style>
 </head>
 <body>
@@ -510,7 +527,7 @@
 </div></div>
 
 <div id="weapons" class="ov"><div class="panel">
-  <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
+  <div class="sel-head"><h2 id="wTitle">WEAPONS</h2><div class="tabs" id="wTabs"><button data-tab="fighters">FIGHTERS</button><button data-tab="weapons" class="on">WEAPONS</button><button data-tab="power">POWER</button><button data-tab="style">STYLE</button></div><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
   <div class="tierbar" id="wTiers"></div>
   <div class="grid" id="wGrid"></div>
   <div class="wdetail" id="wDetail"></div>
@@ -518,7 +535,7 @@
 </div></div>
 
 <div id="bosses" class="ov"><div class="arwrap">
-  <div class="arhead"><button class="btn small" data-act="bossback">BACK</button><h2 id="bTitle">BOSS FIGHTS</h2><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div></div></div>
+  <div class="arhead"><button class="btn small" data-act="bossback">BACK</button><h2 id="bTitle">BOSS FIGHTS</h2><div class="tabs bseasons" id="bSeasons"></div><div class="cashrow"><div class="coins dias"><span class="dia"></span><span class="dv">0</span></div></div></div>
   <div class="arbody"><button class="arr" data-act="bL">&#8249;</button><div class="carousel" id="bGrid"></div><button class="arr" data-act="bR">&#8250;</button></div>
   <div class="dots" id="bDots"></div>
   <div class="arfoot">Boss fights are free. Beat a boss to unlock the next one and win diamonds &middot; spend diamonds on EXCLUSIVE fighters and weapons in the store.</div>
@@ -632,7 +649,7 @@
     <div class="hcard"><h3><i>&#9889;</i>POWER</h3><p>Fight to fill the <b>yellow bar</b>, then press <b>POWER</b> for your fighter's own special move.</p></div>
     <div class="hcard"><h3><i>&#128128;</i>FINISHERS</h3><p>Win the last round and the enemy is dazed: tap <b>POWER</b> (flashing red) for your fighter's own cinematic finisher.</p></div>
     <div class="hcard"><h3><i>&#127967;</i>ARENAS</h3><p>7 arenas, from <b>Kochi Harbour</b> (entry 200, reward 400) to <b>Dubai Kings' Pit</b> (entry 580,000, reward 1M). Both fighters pay the entry fee, the winner gets the reward.</p></div>
-    <div class="hcard"><h3><i>&#128121;</i>BOSS FIGHTS</h3><p>7 giant bosses, <b>free</b> to fight. Beat one to unlock the next. Each win pays <b>diamonds</b> (half on repeat wins).</p></div>
+    <div class="hcard"><h3><i>&#128121;</i>BOSS FIGHTS</h3><p>3 seasons of 7 bosses, each season tougher. Beat a boss to unlock the next; clear a season to open the next season with new bosses, Legends and weapons. Wins pay <b>diamonds</b> (half on repeat wins). Bosses are very strong: use Legends or Exclusives.</p></div>
     <div class="hcard"><h3><i>&#128142;</i>DIAMONDS</h3><p>Spend diamonds on <b>EXCLUSIVE</b> fighters (1,000 &ndash; 10,000) and weapons (500 &ndash; 2,500) in the store.</p></div>
     <div class="hcard"><h3><i>&#127905;</i>LUCKY SPIN</h3><p>Tap <b>+</b> next to your coins or <b>SPIN</b>: 50 &ndash; 1,000 coins, 2 &ndash; 12 diamonds, or rarely a free fighter. 5 free spins every 2 hours, then 250 coins a spin.</p></div>
     <div class="hcard"><h3><i>&#128722;</i>STORE</h3><p>Unlock fighters (Rookie to Legend) and weapons, buy <b>power upgrades</b> (3 stars) and outfit colours. Tier tabs help you find them fast.</p></div>
@@ -659,15 +676,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=1583a1314c"></script>
-<script src="sprites.js?v=1583a1314c"></script>
-<script src="stages.js?v=1583a1314c"></script>
-<script src="data.js?v=1583a1314c"></script>
-<script src="looks.js?v=1583a1314c"></script>
-<script src="avatars.js?v=1583a1314c"></script>
-<script src="avatars_static.js?v=1583a1314c"></script>
-<script src="game.js?v=1583a1314c"></script>
-<script src="fullscreen.js?v=1583a1314c"></script>
+<script src="peerjs.min.js?v=606957e8c2"></script>
+<script src="sprites.js?v=606957e8c2"></script>
+<script src="stages.js?v=606957e8c2"></script>
+<script src="data.js?v=606957e8c2"></script>
+<script src="looks.js?v=606957e8c2"></script>
+<script src="avatars.js?v=606957e8c2"></script>
+<script src="avatars_static.js?v=606957e8c2"></script>
+<script src="game.js?v=606957e8c2"></script>
+<script src="fullscreen.js?v=606957e8c2"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
