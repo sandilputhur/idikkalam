@@ -341,6 +341,20 @@ Object.assign(MOVES, {
   sp_counter: SPW({ su: 4, ac: 54, rc: 18, nohit: 1, counter: 1,
     wind: P({ lean: .1, fua: .9, ffa: 2.0, wa: 1.57, bua: .8, bfa: 2.1 }), strike: PC({ lean: .25, head: .1, fua: 1.0, ffa: 2.3, wa: 1.57, bua: .9, bfa: 2.2 }),
     slash: P(Object.assign({ lean: .5, dx: 14, fua: 1.6, ffa: 1.6, wa: 1.62 }, LUNGE_L)) }),
+  sp_sprint: SPW({ su: 6, ac: 45, rc: 18, nohit: 1, ghost: 1,
+    wind: PC({ lean: .55, fua: -.5, ffa: .4, wa: .2, bua: -.7, bfa: .4 }), strike: P(Object.assign({ lean: .55, dx: 10, fua: 1.5, ffa: 1.5, wa: 1.5, bua: -.7, bfa: .3 }, LUNGE_L)) }),
+  sp_web: SPW({ su: 10, ac: 1, rc: 28, nohit: 1,
+    wind: P({ lean: -.1, fua: 1.2, ffa: 2.2, wa: 1.6, bua: .3, bfa: 1.2 }), strike: P(Object.assign({ lean: .3, dx: 8, fua: 1.55, ffa: 1.55, wa: 1.55, bua: -.3, bfa: .4 }, STEP_L)) }),
+  sp_flight: SPW({ su: 10, ac: 58, rc: 16, nohit: 1,
+    wind: PC({ lean: .4, fua: -.3, ffa: .3, bua: -.5, bfa: .3 }), airPose: PJ({ lean: .3, head: .45, fua: .5, ffa: .3, wa: .3, bua: -.6, bfa: .2 }),
+    strike: P({ lean: .3, head: .45, fua: .5, ffa: .3, wa: .3, bua: -.6, bfa: .2 }) }),
+  sp_missiles: SPW({ su: 14, ac: 1, rc: 26, nohit: 1,
+    wind: PC({ lean: .45, fua: .2, ffa: .6, bua: .1, bfa: .5 }), strike: P({ lean: -.2, head: -.3, fua: 2.4, ffa: 2.6, wa: 2.4, bua: 2.3, bfa: 2.6 }) }),
+  sp_pounce: SPW({ su: 10, ac: 26, rc: 20, nohit: 1,
+    wind: PC({ lean: .65, fua: -.6, ffa: .3, wa: -.4, bua: -.8, bfa: .2 }), airPose: PJ({ lean: .55, fua: 1.45, ffa: 1.35, wa: 1.3, bua: -.8, bfa: .2 }),
+    strike: P(Object.assign({ lean: .6, dx: 14, fua: 1.4, ffa: 1.3, wa: 1.2, bua: -.6, bfa: .3 }, LUNGE_L)) }),
+  sp_swagger: SPW({ su: 40, ac: 2, rc: 26, nohit: 1,
+    wind: P({ lean: -.05, head: -.15, fua: 2.6, ffa: 3.1, wa: 2.2, bua: .1, bfa: .6 }), strike: P(Object.assign({ lean: .45, dx: 16, fua: 1.95, ffa: 1.85, wa: 1.75, bua: -.4, bfa: .5 }, LUNGE_L)) }),
   sp_beam: SPW({ su: 16, ac: 34, rc: 16, nohit: 1, beam: 1,
     wind: P({ lean: -.2, dx: -6, fua: 2.4, ffa: 2.9, wa: 3.1, bua: 2.3, bfa: 2.8 }), strike: P(Object.assign({ lean: .2, fua: 1.57, ffa: 1.57, wa: 1.57, bua: 1.45, bfa: 1.62 }, STEP_L)) })
 });
@@ -370,7 +384,13 @@ const PTYPE = {
   hook: 'Throws a chained hook that drags the enemy in for a brutal finisher.',
   meteor: 'Calls three meteors down from the sky onto the enemy.',
   counter: 'Takes a perfect guard stance. Any hit - even a projectile - is punished with a teleport counter.',
-  beam: 'Fires a devastating beam from their weapon across the whole stage.'
+  beam: 'Fires a devastating beam from their weapon across the whole stage.',
+  sprint: 'Zig-zags through the enemy at super speed: five hits and a launching uppercut. Cannot be blocked.',
+  web: 'Shoots a silk strand that wraps the enemy and yanks them in for a flying kick.',
+  flight: 'Flies up and sweeps burning eye-lasers across the floor. Block it standing.',
+  missiles: 'Launches six homing micro-missiles that chase the enemy.',
+  pounce: 'Leaps across the stage like a tiger and lands a spear strike with claw slashes.',
+  swagger: 'Puts the shades on: the enemy freezes in fear. Struts in and swings for a home run.'
 };
 // finishers for the original nine
 const EXEC0 = { brawler: ['behead', 'Head Hunter'], warrior: ['bisect', 'Cleaved'], chef: ['halve', 'Chopped'], woodsman: ['bisect', 'Timber!'],
@@ -441,12 +461,12 @@ const NEW_FIGHTERS = [
   ['yaksha', 'Yaksha', 32500, 150, 1.1, 1.34, 29, 'bare', ['wings'], { head: 'demon', skin: '#2a5ad8', eye: '#ffe94a' }, { t: '#2a5ad8', a: '#141428', l: '#141428', bare: 1, wing: '#141440', g: '#6a8aff' }, ['vortex', 'void', 5, 'Night Hunger'], ['abyss', 'Yaksha Gate', 'hands']],
   ['zenith', 'ZENITH', 33000, 155, 1.2, 1.38, 49, 'robot', ['wings'], { head: 'robot', kind: 'omega', c1: '#f4f4f8', c2: '#3ae8ff', eye: '#3ae8ff' }, { t: '#e8e8ee', a: '#3ae8ff', l: '#c8c8d0', hand: '#d8d8e0', wing: 'energy', g: '#3ae8ff' }, ['beam', 'plasma', 5, 'Zenith Ray'], ['orbital', 'Zenith Strike']],
   // ---- v6.3 EXCLUSIVE heroes (original characters)
-  ['vajra', 'Vajra', 33500, 130, 1.4, 1.34, 60, 'gi', ['scarf'], { head: 'ninja', c1: '#1a3a8a', c2: '#ffe94a', skin: '#c88a5a' }, { t: '#1a3a8a', a: '#ffe94a', l: '#14245a', scarf: '#ffe94a', g: '#ffe94a' }, ['phantom', 'lightning', 5, 'Lightning Sprint'], ['lightning', 'Thunder Rush']],
-  ['silkviper', 'Silk Viper', 34000, 125, 1.35, 1.33, -1, 'gi', [], { head: 'ninja', c1: '#141414', c2: '#3ad86a', skin: '#d8a888' }, { t: '#141414', a: '#3ad86a', l: '#0e0e0e', g: '#3ad86a' }, ['hook', 'poison', 5, 'Silk Snare'], ['coil', 'Silk Cocoon']],
-  ['aethon', 'Aethon', 34500, 140, 1.2, 1.36, -1, 'royal', ['cape'], { head: 'halo', skin: '#e8c8a8', hair: '#141418', eye: '#ff4a2a' }, { t: '#f4f2ea', a: '#d8a93a', l: '#2a3a8a', cape: '#d8a93a', capeIn: '#8e1f1f', g: '#ff6a3a' }, ['beam', 'holy', 5, 'Sun Eyes'], ['sunbeam', 'Solar Judgement']],
-  ['voltknight', 'Volt Knight', 35000, 150, 1.05, 1.36, 32, 'robot', ['pads'], { head: 'robot', kind: 'heavy', c1: '#1f6a6a', c2: '#c8d8e0', eye: '#3affd8' }, { t: '#1f6a6a', a: '#c8d8e0', l: '#164e4e', hand: '#1f6a6a', g: '#3affd8' }, ['barrage', 'plasma', 5, 'Micro Missiles'], ['overload', 'Reactor Burst']],
-  ['velan', 'Velan', 35500, 150, 1.15, 1.37, 59, 'bare', [], { head: 'viking', skin: '#8a5a3a', beard: '#2a1a12', metal: '#6a4a2a' }, { t: '#8a5a3a', a: '#c8823a', l: '#4a3a22', hand: '#8a5a3a', fore: '#8a5a3a', bare: 1, g: '#ffb84a' }, ['phantom', 'earth', 5, 'Tiger Pounce'], ['impale', "Hunter's Spear"]],
-  ['shades', 'Shades', 36000, 145, 1.1, 1.38, 17, 'jacket', [], { head: 'cyborg', skin: '#c8885a', hair: '#141414', metal: '#0a0a0a', eye: '#0a0a0a' }, { t: '#e8e4dc', a: '#141414', l: '#141414', g: '#ff3a3a' }, ['berserk', 'blood', 5, 'Mass Entry'], ['headpop', 'Shades Off']],
+  ['vajra', 'Vajra', 33500, 130, 1.4, 1.34, 60, 'gi', ['scarf'], { head: 'ninja', c1: '#1a3a8a', c2: '#ffe94a', skin: '#c88a5a' }, { t: '#1a3a8a', a: '#ffe94a', l: '#14245a', scarf: '#ffe94a', g: '#ffe94a' }, ['sprint', 'lightning', 5, 'Lightning Rush'], ['speedforce', 'Thunder Rush']],
+  ['silkviper', 'Silk Viper', 34000, 125, 1.35, 1.33, -1, 'gi', [], { head: 'ninja', c1: '#141414', c2: '#3ad86a', skin: '#d8a888' }, { t: '#141414', a: '#3ad86a', l: '#0e0e0e', g: '#3ad86a' }, ['web', 'poison', 5, 'Silk Snare'], ['cocoon', 'Silk Cocoon']],
+  ['aethon', 'Aethon', 34500, 140, 1.2, 1.36, -1, 'royal', ['cape'], { head: 'halo', skin: '#e8c8a8', hair: '#141418', eye: '#ff4a2a' }, { t: '#f4f2ea', a: '#d8a93a', l: '#2a3a8a', cape: '#d8a93a', capeIn: '#8e1f1f', g: '#ff6a3a' }, ['flight', 'holy', 5, 'Sun Eyes'], ['solarjudge', 'Solar Judgement']],
+  ['voltknight', 'Volt Knight', 35000, 150, 1.05, 1.36, 32, 'robot', ['pads'], { head: 'robot', kind: 'heavy', c1: '#1f6a6a', c2: '#c8d8e0', eye: '#3affd8' }, { t: '#1f6a6a', a: '#c8d8e0', l: '#164e4e', hand: '#1f6a6a', g: '#3affd8' }, ['missiles', 'plasma', 5, 'Micro Missiles'], ['reactor', 'Reactor Burst']],
+  ['velan', 'Velan', 35500, 150, 1.15, 1.37, 59, 'bare', [], { head: 'viking', skin: '#8a5a3a', beard: '#2a1a12', metal: '#6a4a2a' }, { t: '#8a5a3a', a: '#c8823a', l: '#4a3a22', hand: '#8a5a3a', fore: '#8a5a3a', bare: 1, g: '#ffb84a' }, ['pounce', 'earth', 5, 'Tiger Pounce'], ['tigerspear', "Hunter's Spear"]],
+  ['shades', 'Shades', 36000, 145, 1.1, 1.38, 17, 'jacket', [], { head: 'cyborg', skin: '#c8885a', hair: '#141414', metal: '#0a0a0a', eye: '#0a0a0a' }, { t: '#e8e4dc', a: '#141414', l: '#141414', g: '#ff3a3a' }, ['swagger', 'blood', 5, 'Mass Entry'], ['homerun', 'Shades Off']],
   // ---- v6.3 LEGEND, season 2
   ['kaiju', 'Kaiju', 33000, 155, .85, 1.3, 12, 'scales', ['tail'], { head: 'dragon', skin: '#3a8a4a', c2: '#d8f04a', eye: '#ff3a2a' }, { t: '#3a8a4a', a: '#d8f04a', l: '#2a6a3a', hand: '#3a8a4a', fore: '#3a8a4a', tail: '#3a8a4a', g: '#8aff4a' }, ['eruption', 'earth', 5, 'Atomic Stomp'], ['bigfoot', 'City Crusher']],
   ['vortexa', 'Vortexa', 33500, 120, 1.2, 1.3, 40, 'robe', [], { head: 'witch', skin: '#bfe6f8', hair: '#3ae8ff', c1: '#1a1a2a', c2: '#3ae8ff' }, { t: '#1a2a3a', a: '#3ae8ff', l: '#141e2a', hand: '#bfe6f8', g: '#3ae8ff' }, ['vortex', 'wind', 5, 'Eye of the Storm'], ['gas', 'Tempest Choke']],

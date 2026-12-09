@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v6.3 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.4 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -1078,7 +1078,7 @@ class CPU {
     this.hold = { f: 0, b: 0, u: 0, d: 0 };
     const r = Math.random();
     if (me.meter >= 100 && me.C.pw) {
-      const rng = { cyclone: 210, skyfall: 700, phantom: 380, hurl: 800, dragon: 170, eruption: 700, barrage: 900, thunder: 900, vortex: 600, clone: 700, drain: 300, berserk: 260, hook: 420, meteor: 900, counter: 0, beam: 900 }[me.C.pw.type];
+      const rng = { cyclone: 210, skyfall: 700, phantom: 380, hurl: 800, dragon: 170, eruption: 700, barrage: 900, thunder: 900, vortex: 600, clone: 700, drain: 300, berserk: 260, hook: 420, meteor: 900, counter: 0, beam: 900, sprint: 520, web: 600, flight: 800, missiles: 950, pounce: 650, swagger: 700 }[me.C.pw.type];
       if (dist < rng && Math.random() < .7) { o.pS = true; return o; }
     } else if (me.meter >= 100) {
       const id = me.C.id, far = ['woodsman', 'wizard', 'soldier', 'agent'].includes(id);
@@ -1651,6 +1651,57 @@ function powerHook(f, opp, m, fd) {
     case 'counter':
       if (t === su) emit({ e: 'ring', x: f.x, y: f.y - 120, r: 110, c: col });
       break;
+    case 'sprint':   // Vajra: zig-zag through the enemy at blur speed
+      if (t === su) { f.aux = Math.sign(opp.x - f.x) || f.facing; f.inv = m.ac + 8; f.seg = -1; emit({ e: 'snd', s: 'dash' }); emit({ e: 'ring', x: f.x, y: f.y - 120, r: 140, c: col }); }
+      if (t >= su && t < su + m.ac) {
+        const k = t - su, j = (k / 9) | 0;
+        if (j !== f.seg) { f.seg = j; f.tx = clamp(opp.x + (j % 2 === 0 ? f.aux : -f.aux) * 150, -STAGE + 50, STAGE - 50); emit({ e: 'snd', s: 'whoosh' }); }
+        f.x = lerp(f.x, f.tx, .5); f.vx = 0; f.facing = Math.sign(opp.x - f.x) || f.facing;
+        if (k % 3 === 0) emit({ e: 'small', x: f.x, y: f.y - 60 - (k * 37 % 140), c: col });
+        if (k % 9 === 5 && opp.hp > 0 && Math.abs(opp.x - f.x) < 300 && hurtbox(opp)) {
+          const last = k + 9 >= m.ac;
+          applyHit(f, opp, pspec(f, { dmg: last ? 10 : 4, kb: last ? 8 : 1, stun: 22, bstun: 8, unbl: 1, proj: 1, light: last ? 0 : 1, launch: last ? -14 : 0 }, last), [opp.x, opp.y - 140], f.facing, mul, col);
+        }
+      }
+      break;
+    case 'web':      // Silk Viper: silk strand that wraps and yanks
+      if (t === su) { const tp = limbWorld(f, fkFor(f), 'fh'); spawnProj(Object.assign({}, base, { k: 'web', w: -1, x: tp[0], y: tp[1], vx: f.facing * 27, life: 30, r: 30, dmg: 3 * mul })); emit({ e: 'snd', s: 'whoosh2' }); }
+      break;
+    case 'flight':   // Aethon: fly up, sweep eye-lasers over the floor
+      if (t === su) { f.vy = -20; f.onGround = false; emit({ e: 'snd', s: 'jet' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3 }); }
+      if (t > su && t < su + m.ac) {
+        f.vy = (-300 - f.y) * .16; f.vx = 0; f.onGround = false; f.facing = Math.sign(opp.x - f.x) || f.facing;
+        const k = t - su - 14, span = m.ac - 14;
+        if (k >= 0) {
+          const bx = opp.x + lerp(-170, 170, clamp(k / span, 0, 1)) * f.facing; f.laser = { x: bx, f: G.frame };
+          if (k % 6 === 0) {
+            if (k % 12 === 0) emit({ e: 'snd', s: 'laser' });
+            emit({ e: 'small', x: bx, y: -6, c: '#ff8a3a' });
+            if (opp.hp > 0 && Math.abs(opp.x - bx) < 80 && hurtbox(opp)) { const last = k + 6 >= span; applyHit(f, opp, pspec(f, { dmg: 3.6, kb: last ? 9 : 1, stun: 16, bstun: 6, proj: 1, over: 1, light: last ? 0 : 1, launch: last ? -10 : 0 }, last), [opp.x, opp.y - 70], f.facing, mul, '#ff6a3a'); }
+          }
+        }
+      }
+      if (t >= su + m.ac) f.laser = null;
+      break;
+    case 'missiles': // Volt Knight: six homing micro-missiles
+      if (t === su) { for (let i = 0; i < 6; i++) spawnProj(Object.assign({}, base, { k: 'missile', w: -1, x: f.x - f.facing * 18 + (i % 2 ? -14 : 14), y: f.y - 230, vx: -f.facing * (1.5 + i * .6), vy: -9 - i * 1.4, life: 170, r: 22, dmg: 4.2 * mul, wait: i * 5, sp: 9 })); emit({ e: 'snd', s: 'jet' }); emit({ e: 'smoke', x: f.x }); }
+      break;
+    case 'pounce':   // Velan: tiger leap with a spear strike
+      if (t === su) { f.vx = clamp((opp.x - f.x) / 22, -26, 26); f.vy = -17; f.onGround = false; f.hit2 = 0; emit({ e: 'snd', s: 'roar' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3 }); }
+      if (t > su && t < su + m.ac && !f.hit2 && opp.hp > 0 && Math.abs(opp.x - f.x) < 160 && Math.abs(opp.y - f.y) < 220 && hurtbox(opp)) {
+        f.hit2 = 1; applyHit(f, opp, pspec(f, { dmg: 17, kb: 6, stun: 40, launch: -6, proj: 1 }, true), [opp.x, opp.y - 120], f.facing, mul, col);
+        emit({ e: 'slashes', x: opp.x, y: opp.y - 140, c: '#ff9a2a' }); emit({ e: 'slashes', x: opp.x + 24, y: opp.y - 100, c: '#ffcf6a' }); emit({ e: 'snd', s: 'slash2' });
+      }
+      break;
+    case 'swagger':  // Shades: shades on, enemy frozen in fear, strut, home-run swing
+      if (t === 14) { emit({ e: 'spark', x: f.x + f.facing * 12, y: f.y - 262, c: '#ffffff', d: f.facing }); emit({ e: 'snd', s: 'magic' }); }
+      if (t === 18 && opp.hp > 0 && Math.abs(opp.x - f.x) < 760 && hurtbox(opp)) applyHit(f, opp, pspec(f, { dmg: 1, kb: 0, stun: 64, bstun: 30, unbl: 1, proj: 1, light: 1, heavy: 0 }, false), [opp.x, opp.y - 210], f.facing, 1, '#ffffff');
+      if (t > 18 && t < su) { f.facing = Math.sign(opp.x - f.x) || f.facing; f.vx = Math.abs(opp.x - f.x) > 165 ? f.facing * Math.min(16, (Math.abs(opp.x - f.x) - 150) / 4 + 4) : 0; }
+      if (t === su) {
+        f.vx = 0; emit({ e: 'snd', s: 'heavy' });
+        if (opp.hp > 0 && Math.abs(opp.x - f.x) < 270 && hurtbox(opp)) { applyHit(f, opp, pspec(f, { dmg: 20, kb: 22, launch: -17, stun: 30, unbl: 1, proj: 1 }, true), [opp.x, opp.y - 140], f.facing, mul, col); emit({ e: 'snd', s: 'bell' }); emit({ e: 'shake', a: 16 }); }
+      }
+      break;
     case 'beam':
       if (t >= su && t < su + m.ac && (t - su) % 6 === 0 && opp.hp > 0) {
         if ((t - su) % 12 === 0) emit({ e: 'snd', s: 'laser' });
@@ -1706,6 +1757,26 @@ const PHANDLE = {
       if (d.state === 'hit' && o.state === 'attack' && o.move === 'sp_hook') { G.pull = { a: o.idx, d: d.idx, t: 16 }; emit({ e: 'snd', s: 'chain' }); }
     }
   },
+  web(p, o, d) {
+    const hb = hurtbox(d);
+    if (hb && circRect(p.x, p.y, p.r, hb)) {
+      p.life = 0; d.webT = 80;
+      applyHit(o, d, pspec(o, { dmg: p.dmg, kb: 0, stun: 64, bstun: 14, proj: 1, heavy: 0 }, false), [p.x, p.y], Math.sign(p.vx), 1, '#ffffff');
+      if (d.state === 'hit' && o.state === 'attack' && o.move === 'sp_web') { G.pull = { a: o.idx, d: d.idx, t: 16, web: 1 }; emit({ e: 'snd', s: 'whoosh2' }); }
+    }
+  },
+  missile(p, o, d) {
+    p.age = (p.age || 0) + 1;
+    if (p.age < 14 + p.wait) p.vy += .3;
+    else {
+      const a0 = Math.atan2(p.vy, p.vx), a1 = Math.atan2(d.y - 110 - p.y, d.x - p.x); let da = a1 - a0;
+      while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+      const na = a0 + clamp(da, -.15, .15); p.sp = Math.min(19, p.sp + .5); p.vx = Math.cos(na) * p.sp; p.vy = Math.sin(na) * p.sp;
+    }
+    if (G.frame % 2 === 0) PARTS.push({ k: 'bit', x: p.x, y: p.y, vx: rnd(-.5, .5), vy: rnd(-.8, 0), t: 0, life: 22, s: rnd(5, 8), col: '#b8b8c0', g: -.02 });
+    const hb = hurtbox(d);
+    if ((hb && circRect(p.x, p.y, p.r, hb)) || p.y >= -12 || p.life <= 1 || Math.abs(p.x) > STAGE + 250) { p.life = 0; explode(o, p.x, Math.min(p.y, -20), 75, pspec(o, { dmg: p.dmg, kb: 4, launch: -6, stun: 18, bstun: 10, over: 1 }, false), '#ff9a3d'); }
+  },
   meteor(p, o, d) {
     const hb = hurtbox(d);
     if (p.y >= -24 || (hb && circRect(p.x, p.y, p.r, hb))) { p.life = 0; explode(o, p.x, Math.min(p.y, -30), 125, pspec(o, { dmg: p.dmg, kb: 8, launch: -9, stun: 22, bstun: 12, over: 1 }, false), PEL[p.el].c); }
@@ -1725,7 +1796,7 @@ function updPull() {
   const q = G.pull, a = G.f[q.a], d = G.f[q.d];
   q.t--;
   if (d.hp > 0 && d.state === 'hit') { d.x = lerp(d.x, a.x + a.facing * 100, .28); d.vx = 0; d.t = Math.min(d.t, 4); }
-  if (q.t <= 0) { G.pull = null; if (a.state === 'attack' && a.move === 'sp_hook' && d.hp > 0) { a.facing = Math.sign(d.x - a.x) || a.facing; a.start('sp_hookfin'); } }
+  if (q.t <= 0) { G.pull = null; if (a.state === 'attack' && (a.move === 'sp_hook' || a.move === 'sp_web') && d.hp > 0) { a.facing = Math.sign(d.x - a.x) || a.facing; a.start('sp_hookfin'); } }
 }
 function counterStrike(d, a) {
   const fd = frameData(d), col = PEL[pwOf(d).el].c, side = Math.sign(a.x - d.x) || d.facing;
@@ -3666,6 +3737,200 @@ Object.assign(EX, {
   }
 });
 
+// ---------------------------------------------------------------- v6.4 hero finishers
+const SHADESP = P({ lean: -.05, head: -.15, fua: 2.6, ffa: 3.1, wa: 2.2, bua: .1, bfa: .6 });
+const ROARP = P({ lean: -.35, head: -.7, fua: 2.3, ffa: 2.0, wa: 2.4, bua: 2.2, bfa: 1.8 });
+const CHESTP = P({ lean: -.32, head: -.25, fua: -.6, ffa: .3, wa: .2, bua: -.8, bfa: .2 });
+const heroPt = (f, k) => { const J = fkFor(f), c = torsoPt(J, k, 0); return [f.x + f.facing * c[0] * S, f.y + c[1] * S]; };
+const headPt = f => { const J = fkFor(f); return [f.x + f.facing * (J.head[0] + 8) * S, f.y + (J.head[1] - 4) * S]; };
+function drawTigerSpirit(x, y, s, a) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 120); g.addColorStop(0, 'rgba(255,190,90,.9)'); g.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 120, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#ff9a2a'; ctx.strokeStyle = '#3a1a06'; ctx.lineWidth = 5;
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 30, -52); ctx.lineTo(sx * 58, -84); ctx.lineTo(sx * 66, -40); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, 72, 64, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff2dc'; ctx.beginPath(); ctx.ellipse(0, 24, 40, 30, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#2a1206'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 70, -6); ctx.lineTo(sx * 46, 0); ctx.moveTo(sx * 68, 16); ctx.lineTo(sx * 48, 16); ctx.moveTo(sx * 12, -60); ctx.lineTo(sx * 8, -38); ctx.stroke(); }
+  ctx.fillStyle = '#ffe94a'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 26, -16, 12, 7, sx * .3, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#111'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 26, -16, 3, 7, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3a0a0a'; ctx.beginPath(); ctx.ellipse(0, 36, 26, 18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 16, 22); ctx.lineTo(sx * 10, 44); ctx.lineTo(sx * 4, 22); ctx.fill(); }
+  ctx.restore();
+}
+function drawStar4(x, y, r, a) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 20; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .22, y - r * .22); ctx.lineTo(x + r, y); ctx.lineTo(x + r * .22, y + r * .22); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .22, y + r * .22); ctx.lineTo(x - r, y); ctx.lineTo(x - r * .22, y - r * .22); ctx.closePath(); ctx.fill(); ctx.restore(); }
+Object.assign(EX, {
+  speedforce: { gap: 150, len: 230, key: 150, zoom: .9,   // Vajra
+    w(t, f) { if (t >= 40 && t < 140) return walkPose(t * 1.7); return kf(t, [[24, GD(f)], [38, MOVES.sp_sprint.wind], [140, MOVES.sp_sprint.wind], [148, MOVES.upper.wind], [152, MOVES.upper.strike], [176, MOVES.upper.strike], [200, GD(f)], [215, POSE.win]]); },
+    v(t) { if (t < 40) return VP.dizzy(t); if (t < 150) return VP.agony(t * 2); if (t < 205) return EX.skydrop.FLAIL(t); return BROKEN; },
+    wx(E, w, v) { const t = E.t; if (t < 40 || t >= 140) return null; const k = t - 40, ph = k * (.16 + k * .0035) + (E.side0 > 0 ? 0 : Math.PI); return v.x + Math.cos(ph) * 170; },
+    upd(E, w, v) {
+      const t = E.t;
+      if (t === 24) E.side0 = Math.sign(w.x - v.x) || 1;
+      if (t === 32) { sfx('thunder'); emit({ e: 'ring', x: w.x, y: w.y - 120, r: 160, c: '#ffe94a' }); }
+      if (t >= 40 && t < 140) { w.facing = Math.sign(v.x - w.x) || w.facing; if (t % 2 === 0) w.ghosts.push({ sk: w.sk, x: w.x, y: w.y, facing: w.facing, ch: w.ch, wp: w.wp, hp: 1, state: 'x', t: 0, cd: 0, J: fkFor(w), a: .55 });
+        if (t % 6 === 0) { emit({ e: 'spark', x: v.x + rnd(-30, 30), y: v.y - rnd(80, 210), c: '#ffe94a', d: rnd(-1, 1) }); sfx(t % 12 === 0 ? 'hit' : 'whoosh'); emit({ e: 'shake', a: 3 }); if (t % 18 === 0) bleed(v.x, v.y - 150, 3, 0, 3, 4); } if (t === 70) sfx('scream'); }
+      if (t >= 140 && t < 150) { w.x = lerp(w.x, v.x + E.side0 * 120, .5); w.facing = Math.sign(v.x - w.x) || w.facing; }
+      if (t === 150) { sfx('heavy'); sfx('thunder'); emit({ e: 'flash', n: 4 }); emit({ e: 'shake', a: 18 }); emit({ e: 'spark', x: v.x, y: v.y - 150, c: '#ffe94a', d: 0, big: 1 }); }
+      if (t > 150 && t <= 175) v.y = -1300 * eOut(fallK(t, 150, 25));
+      if (t === 175) { emit({ e: 'bolt', x: v.x, c: '#fff6a0' }); sfx('thunder'); emit({ e: 'flash', n: 5 }); sfx('scream'); }
+      if (t > 178 && t <= 205) v.y = lerp(-1300, 0, eIn(fallK(t, 178, 27)));
+      if (t === 205) { v.y = 0; sfx('crush'); sfx('bones'); emit({ e: 'shake', a: 24 }); emit({ e: 'dust', x: v.x, n: 16, s: 1.6 }); bleed(v.x, -20, 20, 0, 6, 6); }
+      if (t > 205) v.y = 0;
+    },
+    draw(E, v) { const t = E.t; vdraw(v, Jof(this.v(t)), { face: t >= 205 ? 'ko' : 'hurt' }); if (t >= 205) drawCrack(v.x - 120, v.x + 120, fallK(t, 205, 6)); },
+    front(E, v, w) {
+      const t = E.t; if (t < 34 || t >= 150) return;
+      const r = srand(E.seed + t); ctx.save(); ctx.strokeStyle = '#fff6a0'; ctx.shadowColor = '#ffe94a'; ctx.shadowBlur = 14; ctx.lineWidth = 3;
+      for (let n = 0; n < 3; n++) { let x = w.x + (r() - .5) * 90, y = w.y - 20 - r() * 60; ctx.beginPath(); ctx.moveTo(x, y); for (let i = 0; i < 5; i++) { x += (r() - .5) * 50; y -= 30 + r() * 20; ctx.lineTo(x, y); } ctx.stroke(); }
+      ctx.restore();
+    }
+  },
+  cocoon: { gap: 300, len: 240, key: 120,   // Silk Viper
+    w(t, f) { return kf(t, [[24, GD(f)], [30, XP.point], [36, XP.fist], [42, XP.point], [56, XP.fist], [62, XP.point], [76, XP.fist], [82, XP.point], [96, XP.fist], [102, XP.point], [118, XP.point], [126, XP.raise], [160, XP.raise], [184, XP.point], [200, GD(f)], [220, POSE.win]]); },
+    v(t) { return t < 30 ? VP.dizzy(t) : VP.stiff(Math.min(t, 120)); },
+    upd(E, w, v) {
+      const t = E.t;
+      if (t >= 30 && t <= 110 && (t - 30) % 10 === 0) sfx('whoosh2');
+      if (t >= 38 && t <= 118 && (t - 38) % 10 === 0) { sfx('block'); if (t === 58) sfx('scream'); }
+      if (t === 120) { sfx('heavy'); emit({ e: 'shake', a: 8 }); }
+      if (t > 124 && t <= 160) v.y = -110 * eIO(fallK(t, 124, 36));
+      if (t === 184) sfx('cut');
+      if (t > 186 && t <= 198) v.y = lerp(-110, 0, eIn(fallK(t, 186, 12)));
+      if (t === 198) { v.y = 0; sfx('crush'); sfx('bones'); emit({ e: 'shake', a: 22 }); emit({ e: 'dust', x: v.x, n: 14, s: 1.4 }); }
+      if (t > 198) v.y = 0;
+    },
+    cocoon(x, y, rot, lying) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      const g = ctx.createLinearGradient(-50, 0, 50, 0); g.addColorStop(0, '#c8ccd4'); g.addColorStop(.45, '#ffffff'); g.addColorStop(1, '#a8acb6');
+      ctx.fillStyle = g; ctx.strokeStyle = OL; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(0, 0, 58, 150, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,124,134,.7)'; ctx.lineWidth = 3; for (let i = -5; i <= 5; i++) { ctx.beginPath(); ctx.ellipse(0, i * 26, 56 - Math.abs(i) * 6, 10, i % 2 ? .2 : -.2, 0, Math.PI); ctx.stroke(); }
+      if (lying) { ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-20, -60); ctx.lineTo(4, -20); ctx.lineTo(-10, 20); ctx.stroke(); }
+      ctx.restore();
+    },
+    draw(E, v, w) {
+      const t = E.t;
+      if (t < 120) {
+        vdraw(v, Jof(this.v(t)), { face: 'hurt' }); drawWebWrap(v.x, v.y, clamp((t - 36) / 84, 0, 1), 1.05);
+        for (let j = 0; j < 9; j++) { const s0 = 30 + j * 10; if (t < s0 || t >= s0 + 8) continue; const h = limbWorld(w, fkFor(w), 'fh'), q = (t - s0) / 8, x = lerp(h[0], v.x, q), y = lerp(h[1], v.y - 60 - j * 14, q);
+          drawWebLine(x, y, w, false); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); }
+        return;
+      }
+      if (t < 198) {
+        const swing = t >= 160 ? Math.sin((t - 160) * .32) * .3 * (1 - (t - 160) / 40) : Math.sin(t * .2) * .08, y = v.y - 150;
+        if (t < 186) { ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(v.x, y - 140); ctx.lineTo(v.x - swing * 300, -2200); ctx.stroke(); ctx.restore(); }
+        this.cocoon(v.x, y, swing, false); return;
+      }
+      this.cocoon(v.x, -40, Math.PI / 2, true);
+    }
+  },
+  solarjudge: { gap: 80, len: 250, key: 135, zoom: .85,   // Aethon
+    wy(t) { if (t < 36) return 0; if (t < 76) return -900 * eIO(fallK(t, 36, 40)); if (t < 160) return lerp(-900, -700, eIO(fallK(t, 76, 20))); if (t < 190) return lerp(-700, 0, eOut(fallK(t, 160, 30))); return 0; },
+    w(t, f) { return kf(t, [[24, GD(f)], [34, GRABHI], [78, GRABHI], [84, XP.pointDown], [96, CHESTP], [100, P({ lean: .45, head: .7, fua: .4, ffa: .3, wa: .3, bua: -.5, bfa: .2 })], [156, P({ lean: .45, head: .7, fua: .4, ffa: .3, wa: .3, bua: -.5, bfa: .2 })], [166, POSE.air], [190, POSE.land], [215, POSE.win]]); },
+    v(t) { if (t < 34) return VP.dizzy(t); if (t < 80) return VP.agony(t); if (t < 96) return EX.skydrop.FLAIL(t); return BROKEN; },
+    upd(E, w, v) {
+      const t = E.t; w.y = this.wy(t);
+      if (t === 36) { sfx('jet'); sfx('whoosh2'); emit({ e: 'dust', x: w.x, n: 14, s: 1.4 }); }
+      if (t >= 34 && t < 80) { v.x = w.x + w.facing * 40; v.y = w.y; }
+      if (t === 80) { v.x = clamp(w.x + w.facing * 170, -STAGE + 60, STAGE - 60); sfx('whoosh2'); sfx('scream'); }
+      if (t > 80 && t <= 96) v.y = lerp(-900, 0, eIn(fallK(t, 80, 16)));
+      if (t === 96) { v.y = 0; sfx('crush'); sfx('bones'); emit({ e: 'shake', a: 26 }); emit({ e: 'dust', x: v.x, n: 16, s: 1.6 }); bleed(v.x, -20, 20, 0, 6, 6); }
+      if (t > 96) v.y = 0;
+      if (t >= 100 && t < 152 && (t - 100) % 8 === 0) { sfx('laser'); emit({ e: 'ash', x: v.x + rnd(-50, 50), y: -rnd(10, 60) }); }
+      if (t === 135) { sfx('boom'); emit({ e: 'boom', x: v.x, y: -60, r: 130, c: '#ffb84a' }); emit({ e: 'flash', n: 3 }); }
+      if (t === 152) { sfx('burn'); for (let i = 0; i < 20; i++) emit({ e: 'ash', x: v.x + rnd(-60, 60), y: -rnd(10, 90) }); }
+      if (t === 190) { sfx('land'); emit({ e: 'dust', x: w.x, n: 8 }); }
+    },
+    draw(E, v) { const t = E.t; if (t < 152) { const k = clamp((t - 100) / 52, 0, 1); vdraw(v, Jof(this.v(t)), { face: t >= 96 ? 'ko' : 'hurt', filter: k ? `brightness(${1 - .8 * k}) sepia(${.7 * k})` : '' }); if (t >= 96) drawCrack(v.x - 120, v.x + 120, fallK(t, 96, 6)); return; } drawBonePile(v, clamp((t - 153) / 14, 0, 1)); },
+    front(E, v, w) {
+      const t = E.t; if (t < 100 || t >= 154) return;
+      const h = headPt(w), tx = v.x + (v.facing > 0 ? 30 : -30), ty = -50, pulse = 1 + Math.sin(t * .9) * .25;
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      for (const o of [-5, 5]) for (const [lw2, c] of [[22 * pulse, 'rgba(255,90,40,.3)'], [10, 'rgba(255,150,60,.85)'], [3.5, '#fff8e8']]) { ctx.strokeStyle = c; ctx.lineWidth = lw2; ctx.beginPath(); ctx.moveTo(h[0] + o, h[1]); ctx.lineTo(tx + o * 3, ty); ctx.stroke(); }
+      const g = ctx.createRadialGradient(tx, ty, 4, tx, ty, 90); g.addColorStop(0, 'rgba(255,240,200,.95)'); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tx, ty, 90, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+  },
+  reactor: { gap: 270, len: 240, key: 140,   // Volt Knight
+    w(t, f) { return kf(t, [[24, GD(f)], [32, MOVES.sp_missiles.wind], [40, MOVES.sp_missiles.strike], [104, MOVES.sp_missiles.strike], [116, CHESTP], [176, CHESTP], [196, GD(f)], [216, POSE.win]]); },
+    v(t) { if (t < 70) return VP.dizzy(t); if (t < 140) return VP.agony(t * 1.5); return VP.stiff(t); },
+    MS: [0, 1, 2, 3, 4, 5],
+    upd(E, w, v) {
+      const t = E.t;
+      if (t === 40) { sfx('jet'); emit({ e: 'smoke', x: w.x }); }
+      for (const i of this.MS) if (t === 74 + i * 6) { emit({ e: 'boom', x: v.x + (i - 2.5) * 22, y: v.y - 60 - (i * 37 % 120), r: 70, c: '#ff9a3d' }); if (i % 2 === 0) sfx('boom'); emit({ e: 'shake', a: 7 }); bleed(v.x, v.y - 120, 3, 0, 3, 4); }
+      if (t === 80) sfx('scream');
+      if (t === 112) sfx('drone');
+      if (t === 140) { sfx('laser'); sfx('boom'); emit({ e: 'flash', n: 4 }); emit({ e: 'shake', a: 20 }); }
+      if (t === 176) { sfx('bones'); for (let i = 0; i < 18; i++) emit({ e: 'ash', x: v.x + rnd(-50, 50), y: v.y - rnd(20, 220) }); }
+    },
+    draw(E, v) {
+      const t = E.t, f = vvOf(v), J = Jof(this.v(Math.min(t, 176)));
+      if (t < 140) return vdraw(v, J, { face: 'hurt', filter: t > 80 ? 'brightness(.75)' : '' });
+      if (t < 176) { drawFighter(f, J, { noWeapon: 1, face: 'hurt', filter: 'grayscale(1) brightness(2.2)', alpha: .35 }); drawSkeleton(v, J, 1, true); return; }
+      drawBonePile(v, clamp((t - 177) / 14, 0, 1));
+    },
+    front(E, v, w) {
+      const t = E.t;
+      for (const i of this.MS) {   // missiles: up from the back, then down onto the enemy
+        const l = 40 + i * 4, a = 74 + i * 6;
+        if (t >= l && t < l + 18) { const q = (t - l) / 18; drawMissile(w.x - w.facing * 20 + (i - 2.5) * 6, lerp(w.y - 230, -1500, eIn(q)), -Math.PI / 2, false); }
+        if (t >= a - 14 && t < a) { const q = (t - a + 14) / 14; drawMissile(v.x + (i - 2.5) * 22, lerp(-1500, v.y - 80, eIn(q)), Math.PI / 2, false); }
+      }
+      if (t >= 112 && t < 176) {
+        const c = heroPt(w, .7), charge = clamp((t - 112) / 28, 0, 1), on = t >= 140;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(c[0], c[1], 2, c[0], c[1], 20 + charge * 40); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, 'rgba(80,255,230,.9)'); g.addColorStop(1, 'rgba(40,200,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c[0], c[1], 20 + charge * 40, 0, 7); ctx.fill();
+        if (on) { const hh = 46 + Math.sin(t * 1.3) * 10, L = 1600 * w.facing;
+          for (const [k2, col] of [[1, 'rgba(40,200,255,.35)'], [.55, 'rgba(120,255,240,.8)'], [.2, '#ffffff']]) { ctx.fillStyle = col; ctx.fillRect(Math.min(c[0], c[0] + L), c[1] - hh * k2, Math.abs(L), hh * 2 * k2); } }
+        ctx.restore();
+      }
+    }
+  },
+  tigerspear: { gap: 320, len: 240, key: 120,   // Velan
+    w(t, f) { return kf(t, [[24, GD(f)], [30, XP.hwind], [56, XP.hwind], [62, MOVES.throw ? MOVES.throw.strike : XP.hstrike], [92, GD(f)], [100, ROARP], [130, ROARP], [150, GD(f)], [190, POSE.win]]); },
+    v(t) { if (t < 66) return VP.dizzy(t); if (t < 84) return EX.javelin.PIN; if (t < 120) return VP.kneel; return kf(t, [[120, VP.kneel], [134, BROKEN]]); },
+    upd(E, w, v) {
+      const t = E.t;
+      if (t === 58) sfx('whoosh2');
+      if (t === 66) { sfx('impale'); sfx('gore'); emit({ e: 'shake', a: 14 }); bleed(v.x, -150, 18, -v.facing, 6, 6); }
+      if (t > 66 && t < 84) v.x = clamp(v.x - v.facing * 8, -STAGE + 60, STAGE - 60);
+      if (t === 96) { sfx('roar'); emit({ e: 'shake', a: 8 }); }
+      if (t === 120) { for (const dy of [-170, -130, -90]) emit({ e: 'slashes', x: v.x, y: v.y + dy, c: '#ff9a2a' }); sfx('slash2'); sfx('gore'); bleed(v.x, -140, 30, 0, 8, 9); emit({ e: 'flash', n: 3 }); emit({ e: 'shake', a: 22 }); }
+      if (t === 134) { sfx('down'); emit({ e: 'dust', x: v.x, n: 10 }); }
+    },
+    draw(E, v) {
+      const t = E.t; vdraw(v, Jof(this.v(t)), { face: t >= 120 ? 'ko' : 'hurt' });
+      if (t >= 66) { const J = Jof(this.v(t)), c = torsoPt(J, .55, 0); inLocal(v, () => { ctx.translate(c[0], c[1]); ctx.rotate(Math.PI + (t >= 120 ? .6 : .1)); ctx.translate(40, 0); EX.javelin.spear(120); }); }
+    },
+    front(E, v, w) {
+      const t = E.t;
+      if (t >= 58 && t < 66) { const a = limbWorld(w, fkFor(w), 'fh'), b = [v.x, v.y - 150], k = (t - 58) / 8; ctx.save(); ctx.translate(lerp(a[0], b[0], k), lerp(a[1], b[1], k)); ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); EX.javelin.spear(120); ctx.restore(); }
+      if (t >= 96 && t < 128) { const q = (t - 96) / 24, x = lerp(w.x, v.x, eIO(Math.min(1, q))), y = lerp(w.y - 220, v.y - 150, Math.min(1, q)) - Math.sin(Math.min(1, q) * Math.PI) * 160;
+        drawTigerSpirit(x, y, .7 + Math.min(1, q) * .8, t < 120 ? Math.min(1, (t - 96) / 6) * .85 : .85 * (1 - (t - 120) / 8)); }
+    }
+  },
+  homerun: { gap: 150, len: 230, key: 100,   // Shades
+    w(t, f) { return kf(t, [[24, GD(f)], [34, SHADESP], [58, SHADESP], [70, GD(f)], [76, XP.hwind], [97, XP.hwind], [101, XP.hstrike], [150, XP.hstrike], [176, POSE.win]]); },
+    v(t) { return t < 100 ? VP.dizzy(t * 1.8) : EX.skydrop.FLAIL(t); },
+    upd(E, w, v) {
+      const t = E.t;
+      if (t === 52) sfx('magic');
+      if (t === 94) sfx('whoosh2');
+      if (t === 100) { E.vx0 = v.x; E.side = Math.sign(v.x - w.x) || 1; sfx('heavy'); sfx('bell'); emit({ e: 'shake', a: 22 }); emit({ e: 'flash', n: 3 }); emit({ e: 'spark', x: v.x, y: v.y - 150, c: '#ffffff', d: E.side, big: 1 }); sfx('scream'); }
+      if (t > 100 && t <= 160) { const q = fallK(t, 100, 60); v.x = E.vx0 + E.side * 1150 * q; v.y = -1500 * Math.pow(q, 1.7); }
+      if (t === 166) sfx('bell');
+    },
+    draw(E, v) { const t = E.t; if (t < 160) { if (t >= 100) { ctx.save(); ctx.translate(v.x, v.y - 120); ctx.rotate((t - 100) * .35 * E.side); ctx.translate(-v.x, -(v.y - 120)); } vdraw(v, Jof(this.v(t)), { face: t >= 100 ? 'ko' : 'hurt' }); if (t >= 100) ctx.restore(); } },
+    front(E, v, w) {
+      const t = E.t;
+      if (t >= 50 && t < 60) { const h = headPt(w); drawStar4(h[0] + w.facing * 10, h[1] - 8, 26 * Math.sin((t - 50) / 10 * Math.PI), 1); }
+      if (t >= 160 && t < 190 && E.vx0 != null) { const x = E.vx0 + E.side * 520, y = -760; drawStar4(x, y, 40 * Math.sin((t - 160) / 30 * Math.PI), 1); }
+    }
+  }
+});
 // one unique finisher per fighter
 const EXMAP = {
   brawler: ['groundpound', 'Ground and Pound'], warrior: ['guillotine', 'Royal Guillotine'], chef: ['cauldron', "Chef's Special"], woodsman: ['arrows', 'Pin Cushion'],
@@ -3723,7 +3988,8 @@ const CAMPLAN = {
   pumpkin: ['dutch', 'red', 'warm'], icicle: ['spin', 'mono', 'cold'], devour: ['crash', 'red', 'hell'], clones: ['stutter', 'invert', 'noir'], drain: ['dolly', 'red', 'hell'],
   rockclap: ['dutch', 'invert', 'warm'], bigfoot: ['hero', 'red'], doll: ['reveal', 'mono', 'noir'], shadow: ['dolly', 'invert', 'noir'], press: ['dutch', 'red'],
   petrify: ['spin', 'mono', 'noir'], boneout: ['crash', 'invert', 'toxic'], gore: ['sky', 'red', '', 1], holysword: ['hero', 'gold', 'gold'], dice: ['stutter', 'red'],
-  drown: ['dolly', 'mono', 'cold'], erase: ['reveal', 'invert', 'noir'], coil: ['spin', 'gold', 'cyan'], orbital: ['reveal', 'invert', 'cyan']
+  drown: ['dolly', 'mono', 'cold'], erase: ['reveal', 'invert', 'noir'], coil: ['spin', 'gold', 'cyan'], orbital: ['reveal', 'invert', 'cyan'],
+  speedforce: ['spin', 'invert', 'cold'], cocoon: ['dolly', 'mono', 'noir'], solarjudge: ['sky', 'gold', 'gold', 1], reactor: ['crash', 'cyan', 'cyan'], tigerspear: ['hero', 'red', 'warm'], homerun: ['hero', 'gold', 'warm']
 };
 const SHOTCACHE = {};
 function shotKeys(name, k, L) {
@@ -3886,11 +4152,12 @@ function trackVisuals(k) {
       const J = fkFor(f); f.trail.push(limbWorld(f, J, m.wl ? (armed(f) ? 'wt' : 'fh') : m.limb)); if (f.trail.length > 9) f.trail.shift();
       f.trailCol = m.wep && f.wp >= 0 ? ELEM[WEAPONS[f.wp].el] : '#fff';
     } else if (f.trail.length) { f.trail.shift(); f.trail.shift(); }
-    const ghost = f.state === 'dash' || (m && m.special && m.dash && f.t >= fd.su - 4 && f.t < fd.su + m.ac) || (m && f.move === 'sp_phantom' && f.t >= fd.su && f.t < fd.su + 12);
+    const ghost = f.state === 'dash' || (m && m.special && m.dash && f.t >= fd.su - 4 && f.t < fd.su + m.ac) || (m && f.move === 'sp_phantom' && f.t >= fd.su && f.t < fd.su + 12) || (m && m.ghost && f.t >= fd.su && f.t < fd.su + m.ac);
     f.gTick = (f.gTick || 0) + k; f._bt = (f._bt || 0) + k;
     if (ghost && f.gTick >= 2) { f.gTick = 0; f.ghosts.push({ sk: f.sk, x: f.x, y: f.y, facing: f.facing, ch: f.ch, wp: f.wp, hp: 1, state: 'x', t: 0, cd: 0, J: fkFor(f), a: .5 }); }
     for (const g of f.ghosts) g.a -= .045 * k;
     f.ghosts = f.ghosts.filter(g => g.a > 0);
+    if (f.webT > 0) f.webT = Math.max(0, f.webT - k);
     if (f.buff > 0 && Math.random() < .3 * k) PARTS.push({ k: 'bit', x: f.x + rnd(-40, 40), y: -rnd(20, 220), vx: 0, vy: -2, t: 0, life: 20, s: 4, col: f.C.pw ? PEL[f.C.pw.el].c : '#ffcf6a' });
     if (f.state === 'attack' && f.move === 'sp_soldier' && !f.onGround && Math.random() < .8 * k)
       PARTS.push({ k: 'dust', x: f.x - f.facing * 40, y: f.y - 90, vx: rnd(-1, 1), vy: rnd(1, 3), r: rnd(8, 16), t: 0, life: 20, col: '#ffb04a' });
@@ -3911,8 +4178,37 @@ function drawTrail(f, ink) {
   for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
   ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
 }
+function drawWebLine(x, y, a, ink) {
+  const h = limbWorld(a, fkFor(a), 'fh'); ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = ink ? INKC : 'rgba(255,255,255,.95)'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.quadraticCurveTo((h[0] + x) / 2, (h[1] + y) / 2 + 12, x, y); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(h[0], h[1] + 4); ctx.quadraticCurveTo((h[0] + x) / 2, (h[1] + y) / 2 + 20, x, y + 6); ctx.stroke(); ctx.restore();
+}
+function drawWebWrap(x, y, k, s2) {   // silk bands wrapped round a body
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineCap = 'round'; s2 = s2 || 1;
+  for (let i = 0; i < 6 * k; i++) { const yy = y - 20 - i * 26 * s2, w = (56 - Math.abs(i - 3) * 5) * s2; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, yy, w, 9 * s2, (i % 2 ? .25 : -.25), 0, Math.PI * 2); ctx.stroke(); }
+  ctx.lineWidth = 2; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(x + i * 30 * s2, y); ctx.lineTo(x - i * 26 * s2, y - 160 * s2 * k); ctx.stroke(); }
+  ctx.restore();
+}
+function drawMissile(x, y, a, ink) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  if (!ink) { ctx.fillStyle = 'rgba(255,170,60,.85)'; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-34 - Math.random() * 10, 0); ctx.lineTo(-14, 5); ctx.fill(); }
+  ctx.fillStyle = ink ? INKC : '#d8dce4'; ctx.strokeStyle = OL; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(-16, -6, 30, 12, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = ink ? INKC : '#e8323a'; ctx.beginPath(); ctx.moveTo(14, -6); ctx.lineTo(24, 0); ctx.lineTo(14, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+// hero extras drawn with the fighter: eye-lasers, web wrap, fear marks
+function drawHeroFx(f, ink) {
+  if (f.webT > 0 && !ink) drawWebWrap(f.x, f.y, clamp(f.webT / 40, 0, 1), 1);
+  if (f.state === 'attack' && f.move === 'sp_flight' && f.laser && G.frame - f.laser.f < 3 && !ink) {
+    const J = fkFor(f), hx = f.x + f.facing * (J.head[0] + 8) * S, hy = f.y + (J.head[1] - 4) * S;
+    ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+    for (const [w, c] of [[16, 'rgba(255,80,40,.35)'], [8, 'rgba(255,140,60,.8)'], [3, '#fff6e0']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(f.laser.x, -4); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,170,80,.6)'; ctx.beginPath(); ctx.ellipse(f.laser.x, -2, 46, 10, 0, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
 function drawProj(p, ink) {
   if (p.k === 'clone') return drawClone(p, ink);
+  if (p.k === 'missile') return drawMissile(p.x, p.y, p.a || 0, ink);
+  if (p.k === 'web') { drawWebLine(p.x, p.y, G.f[p.o], ink); ctx.save(); ctx.fillStyle = ink ? INKC : '#ffffff'; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i * 1.05; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + Math.cos(a) * 26, p.y + Math.sin(a) * 26); ctx.stroke(); } ctx.restore(); return; }
   if (p.k === 'hook') drawChain(p.x, p.y, G.f[p.o], ink);
   ctx.save(); ctx.translate(p.x, p.y);
   const col = k => ink ? INKC : k;
@@ -4056,6 +4352,7 @@ function drawWorldActors(ink, Js, part) {
     if (!ink) drawPowerFx(f);
     const C1 = G.exec ? execCam() : null;
     withDepth(f, C1, () => drawFighter(f, Js[i], { ink, glow, tint: mirror && i === 1, alpha: fighterAlpha(f), spinX }));
+    drawHeroFx(f, ink);
     if (f.state === 'frozen' && !ink && f.frz) drawFighter(f, Js[i], { filter: STONEF });
     else if (f.state === 'frozen' && !ink) {
       ctx.save(); ctx.globalAlpha = .45; ctx.fillStyle = '#bfefff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
@@ -4064,7 +4361,7 @@ function drawWorldActors(ink, Js, part) {
     }
   }
   if (G.exec && EX[G.exec.k].front) EX[G.exec.k].front(G.exec, G.f[1 - G.exec.w], G.f[G.exec.w]);
-  if (G.pull) { const a = G.f[G.pull.a], d = G.f[G.pull.d]; drawChain(d.x, d.y - 130, a, ink); }
+  if (G.pull) { const a = G.f[G.pull.a], d = G.f[G.pull.d]; if (G.pull.web) drawWebLine(d.x, d.y - 130, a, ink); else drawChain(d.x, d.y - 130, a, ink); }
   }
   if (part === 'actors') return;
   for (const f of G.f) drawTrail(f, ink);
@@ -4565,7 +4862,7 @@ function openVS(cfg) {
   $('vsBg').src = arenaImg(T); $('vsArena').innerHTML = `<span>${city}</span><small>${suf}</small>`;
   fillVsSide('vsMe', cfg.me); fillVsSide('vsOpp', cfg.opp);
   const meB = $('vsMe').querySelector('.bal b'), opB = $('vsOpp').querySelector('.bal b');
-  meB.textContent = cfmt(cfg.me.coins + st); opB.textContent = cfmt(cfg.opp.coins + st); $('vsPot').textContent = '0';
+  meB.textContent = cfmt(st); opB.textContent = cfmt(st); $('vsPot').textContent = '0';   // only the entry fee shows, never the wallet
   $('vsGo').classList.remove('pop'); $('vsGo').style.visibility = 'hidden'; $('vsPotBox').classList.remove('pulse'); $('vsMsg').textContent = '';
   $('vsBack').style.visibility = 'visible'; $('vsBack').textContent = cfg.mode === 'guest' ? 'LEAVE' : 'BACK';
   // opponent roulette: random avatars flick past, slowing down, then lock on the real opponent
@@ -4581,7 +4878,7 @@ function openVS(cfg) {
   VS.tm.push(setTimeout(() => {
     let landed = 0; const per = pot / 24;
     for (const side of ['vsMe', 'vsOpp']) flyCoins($(side).querySelector('.bal'), $('vsPotBox'), 14, 38, () => { landed++; $('vsPot').textContent = cfmt(Math.min(pot, Math.round(landed * pot / 28))); if (landed % 3 === 0) snd('coin'); });
-    tweenNum(meB, cfg.me.coins + st, cfg.me.coins, 900); tweenNum(opB, cfg.opp.coins + st, cfg.opp.coins, 900);
+    tweenNum(meB, st, 0, 900); tweenNum(opB, st, 0, 900);
   }, land + 650));
   VS.tm.push(setTimeout(() => {
     $('vsPot').textContent = cfmt(pot); $('vsPotBox').classList.add('pulse'); snd('buy');
@@ -5211,7 +5508,7 @@ function applyQ() {
   DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
 }
 try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.3' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.4' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 applyQ();
 updCoins();
