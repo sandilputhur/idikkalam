@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v6.5 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.6 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -74,7 +74,7 @@ function loadProf() {
   try { PROF = JSON.parse(localStorage.getItem(PKEY)); } catch (e) { PROF = null; }
   if (!PROF || typeof PROF.coins !== 'number') PROF = { coins: 300, chars: ['brawler'], weps: [0], equip: { brawler: -1 }, sel: 0, wins: 0, played: 0 };
   if (!PROF.name) PROF.name = 'PLAYER'; if (!PROF.name2) PROF.name2 = 'PLAYER 2';
-  PROF.up = PROF.up || {}; PROF.skins = PROF.skins || {}; PROF.skin = PROF.skin || {}; if (![1, 3, 5].includes(PROF.rounds)) PROF.rounds = 3; if (!(PROF.table >= 0 && PROF.table < 7)) PROF.table = 0;
+  PROF.up = PROF.up || {}; PROF.cards = PROF.cards || {}; PROF.lv = PROF.lv || {}; PROF.skins = PROF.skins || {}; PROF.skin = PROF.skin || {}; if (![1, 3, 5].includes(PROF.rounds)) PROF.rounds = 3; if (!(PROF.table >= 0 && PROF.table < 7)) PROF.table = 0;
   if (typeof PROF.music !== 'number') PROF.music = 40; if (typeof PROF.sfx !== 'number') PROF.sfx = 80;
   if (PROF.sel >= CHARS.length) PROF.sel = 0;
   if (typeof PROF.dia !== 'number') PROF.dia = 0; PROF.bossW = PROF.bossW || {}; if (typeof PROF.spinAt !== 'number') PROF.spinAt = 0;
@@ -128,7 +128,42 @@ const stakeOf = T => TABLES[T][4];
 const RESCUE = 250;
 function payStake(T) { PROF.coins = Math.max(0, PROF.coins - stakeOf(T)); saveProf(); }
 function rescue() { if (PROF.coins < RESCUE) { PROF.coins = RESCUE; saveProf(); toast('OUT OF COINS? HERE ARE ' + RESCUE + ' TO KEEP FIGHTING'); } }
-const pickOf = i => ({ ch: i, wp: equipOf(i), up: upOf(i), sk: skinOf(i) });
+// ---- fighter cards and stars
+const CARDBASE = { ROOKIE: 10, SKILLED: 13, VETERAN: 16, ELITE: 22, MASTER: 32, LEGEND: 48, EXCLUSIVE: 56 };
+const starMax = C => ({ ROOKIE: 3, SKILLED: 3, VETERAN: 3, ELITE: 4, MASTER: 4, LEGEND: 5, EXCLUSIVE: 5 })[tierOf(C)[1]] || 3;
+const cardNeed = (C, star) => CARDBASE[tierOf(C)[1]] + star * 4;          // cards for the next star (or to unlock, at star 0)
+const lvOf = i => Math.min(starMax(CHARS[i]), (PROF.lv || {})[CHARS[i].id] | 0);
+const cardsOf = i => (PROF.cards || {})[CHARS[i].id] | 0;
+const lvReady = i => owns(i) && lvOf(i) < starMax(CHARS[i]) && cardsOf(i) >= cardNeed(CHARS[i], lvOf(i));
+function dropCards() {   // 3 cards per win: usually your own fighters, now and then a fighter you don't have yet
+  const mine = ORDER.filter(i => owns(i)), others = ORDER.filter(i => !owns(i) && !CHARS[i].dia && (typeof seasonOpen !== 'function' || seasonOpen(CHARS[i].season)));
+  const out = [];
+  for (let n = 0; n < 3; n++) {
+    const rare = others.length && Math.random() < .12, i = rare ? others[Math.random() * others.length | 0] : mine[Math.random() * mine.length | 0];
+    if (i == null) continue;
+    const C = CHARS[i], id = C.id; PROF.cards[id] = (PROF.cards[id] | 0) + 1;
+    let unlocked = false;
+    if (!owns(i) && PROF.cards[id] >= cardNeed(C, 0)) { PROF.cards[id] -= cardNeed(C, 0); PROF.chars.push(id); if (C.sig >= 0 && !PROF.weps.includes(C.sig)) PROF.weps.push(C.sig); PROF.equip[id] = C.sig; unlocked = true; }
+    out.push({ i, rare: !!rare, unlocked });
+  }
+  saveProf(); return out;
+}
+function showCards(list) {
+  const box = $('cardsPop'); if (!list || !list.length) return;
+  box.innerHTML = '<div class="cpwrap"><h3>CARDS WON</h3><div class="cprow">' + list.map((c, n) => {
+    const C = CHARS[c.i], tr = tierOf(C), own = owns(c.i), lv = lvOf(c.i), max = starMax(C), need = own ? cardNeed(C, lv) : cardNeed(C, 0), have = cardsOf(c.i);
+    const label = c.unlocked ? 'UNLOCKED!' : !own ? 'NEW FIGHTER CARD' : lv >= max ? 'MAX STARS' : have >= need ? 'UPGRADE READY!' : '+1 CARD';
+    return `<div class="xcard ${c.rare ? 'rare' : ''} ${c.unlocked ? 'unl' : ''}" style="--tc:${tr[2]};animation-delay:${.25 + n * .35}s"><div class="xin" style="animation-delay:${.25 + n * .35}s">
+      <div class="xback"><b>IDIKKALAM</b></div>
+      <div class="xfront"><div class="xtier">${tr[1]}</div><img src="${headSrc(c.i)}" alt=""><div class="xnm">${C.name.toUpperCase()}</div>
+        <div class="xst">${'★'.repeat(lv)}<i>${'★'.repeat(Math.max(0, max - lv))}</i></div>
+        <div class="xbar"><i style="width:${Math.min(100, have / need * 100)}%"></i><span>${lv >= max && own ? 'MAX' : have + ' / ' + need}</span></div>
+        <div class="xlab">${label}</div></div></div></div>`;
+  }).join('') + '</div><button class="btn red" data-act="cardsok">COLLECT</button></div>';
+  box.style.display = 'flex'; snd('special');
+  list.forEach((c, n) => setTimeout(() => snd(c.unlocked || c.rare ? 'bell' : 'coin'), 450 + n * 350));
+}
+const pickOf = i => ({ ch: i, wp: equipOf(i), up: upOf(i), sk: skinOf(i), lv: lvOf(i) });
 // outfit colours: [name, hue, saturation, lightness scale]; skin tones are left alone
 const SKINS = [['ORIGINAL'], ['CRIMSON', 356, .68, 1], ['SHADOW', 240, .1, .48], ['GOLD', 44, .78, 1.12], ['FROST', 198, .6, 1.2], ['TOXIC', 96, .62, 1], ['ROYAL', 272, .55, .95]];
 const SKIN_SWATCH = ['', '#c0282e', '#26262e', '#e0b030', '#8ad0f4', '#6ad030', '#8a40c8'];
@@ -553,11 +588,16 @@ function txtW(s, x, y, size, col) {
 }
 
 // ---------------------------------------------------------------- fighter
-const SER = ['x', 'y', 'vx', 'vy', 'facing', 'hp', 'meter', 'state', 't', 'move', 'walkPh', 'walkBack', 'stun', 'crouchBlk', 'inv', 'combo', 'clk', 'onGround', 'ch', 'wp', 'cd', 'buff', 'hitN', 'aux', 'dot', 'dotK', 'frz', 'up', 'sk'];
+const SER = ['x', 'y', 'vx', 'vy', 'facing', 'hp', 'meter', 'state', 't', 'move', 'walkPh', 'walkBack', 'stun', 'crouchBlk', 'inv', 'combo', 'clk', 'onGround', 'ch', 'wp', 'cd', 'buff', 'hitN', 'aux', 'dot', 'dotK', 'frz', 'up', 'sk', 'lv'];
 class Fighter {
-  constructor(idx, ch, wp, up, sk) { this.idx = idx; this.ch = ch || 0; this.wp = wp == null ? -1 : wp; this.up = up || 0; this.sk = sk || 0; this.meter = 0; this.reset(); }
-  get C() { return this.boss || CHARS[this.ch]; }
-  get maxHp() { return this.boss ? this.boss.hp : CHARS[this.ch].hp; }
+  constructor(idx, ch, wp, up, sk, lv) { this.idx = idx; this.ch = ch || 0; this.wp = wp == null ? -1 : wp; this.up = up || 0; this.sk = sk || 0; this.lv = clamp(lv | 0, 0, 5); this.meter = 0; this.reset(); }
+  get C() {   // card stars: +8% health and +5% power per star
+    if (this.boss) return this.boss;
+    const b = CHARS[this.ch]; if (!this.lv) return b;
+    const key = this.ch * 10 + this.lv; if (this._lc && this._lc.k === key) return this._lc.c;
+    const c = Object.assign(Object.create(b), { hp: Math.round(b.hp * (1 + .08 * this.lv)), pow: b.pow * (1 + .05 * this.lv) }); this._lc = { k: key, c }; return c;
+  }
+  get maxHp() { return this.boss ? this.boss.hp : this.C.hp; }
   reset() {
     this.x = this.idx === 0 ? -230 : 230; this.y = 0; this.vx = 0; this.vy = 0;
     this.facing = this.idx === 0 ? 1 : -1; this.hp = this.maxHp; this.hpShow = this.hp; this.hpDelay = 0;
@@ -848,13 +888,13 @@ function newGame(mode, opts) {
   opts = opts || {};
   const p0 = opts.p0 || { ch: 0, wp: -1 }, p1 = opts.p1 || { ch: 1, wp: 0 };
   G = { mode, phase: 'intro', phaseT: 0, round: 1, wins: [0, 0], timer: 60 * 60, winner: -1, slowT: 0, hitstop: 0,
-    frame: 0, f: [new Fighter(0, p0.ch, p0.wp, p0.up, p0.sk), new Fighter(1, p1.ch, p1.wp, p1.up, p1.sk)], cam: { x: 0, z: 1 }, opts, paused: false,
+    frame: 0, f: [new Fighter(0, p0.ch, p0.wp, p0.up, p0.sk, p0.lv), new Fighter(1, p1.ch, p1.wp, p1.up, p1.sk, p1.lv)], cam: { x: 0, z: 1 }, opts, paused: false,
     proj: [], zones: [], rewarded: false, exec: null, pull: null, executed: -1,
     stage: opts.stage != null ? opts.stage : pickStage(), need: opts.need || 2, table: opts.table != null ? opts.table : null, mid: Math.random() * 1e9 | 0 };
-  G.names = ({ cpu: [PROF.name, opts.n1 || 'CPU'], local: [PROF.name, PROF.name2], host: [PROF.name, opts.n1 || 'RIVAL'], guest: [opts.n0 || 'RIVAL', PROF.name] })[mode] || ['', ''];
-  G.me = mode === 'guest' ? 1 : mode === 'local' || mode === 'demo' ? -1 : 0;
+  G.names = opts.names ? opts.names.slice() : ({ cpu: [PROF.name, opts.n1 || 'CPU'], local: [PROF.name, PROF.name2], host: [PROF.name, opts.n1 || 'RIVAL'], guest: [opts.n0 || 'RIVAL', PROF.name] })[mode] || ['', ''];
+  G.me = mode === 'guest' ? (opts.me == null ? 1 : opts.me) : mode === 'host' ? (opts.hostIdx == null ? 0 : opts.hostIdx) : mode === 'local' || mode === 'demo' ? -1 : 0;
   const mine = [PROF.avatar, PROF.frame];
-  G.avs = mode === 'cpu' ? [mine, opts.av1 || null] : mode === 'host' ? [mine, opts.av1 || null] : mode === 'guest' ? [opts.av0 || null, mine] : [null, null];
+  G.avs = opts.avs ? opts.avs : mode === 'cpu' ? [mine, opts.av1 || null] : mode === 'host' ? [mine, opts.av1 || null] : mode === 'guest' ? [opts.av0 || null, mine] : [null, null];
   if (opts.boss != null) applyBoss(G.f[1], opts.boss);
   stageImg(G.stage);
   PARTS = []; POOLS = []; FLASH = 0; INKF = 0; IMPACT = 0;
@@ -1198,39 +1238,168 @@ const pup = e => { for (const p of TOUCH.pads) p.up(e.pointerId); };
 cv.addEventListener('pointerup', pup); cv.addEventListener('pointercancel', pup); cv.addEventListener('pointerleave', pup);
 document.addEventListener('contextmenu', e => e.preventDefault());
 
-// ---------------------------------------------------------------- networking (PeerJS, host authoritative)
-const NET = { peer: null, conn: null, role: null };
-const PREFIX = 'idikkalam-v3-';
+// ---------------------------------------------------------------- networking: party rooms (PeerJS, host authoritative)
+// The host's phone is the room: it runs every fight and streams it to everyone. Up to 4 friends join. Two fight, the rest
+// watch. Winner stays on, the next in line challenges; when everyone has had a go, the last winner lifts the cup.
+const NET = { peer: null, conn: null, role: null, oppConn: null };
+const ROOM = { code: '', members: [], table: 0, rounds: 3, tour: null, fight: null, cup: null, me: '', phase: 'lobby', vs: null, ready: false };
+const ROOM_MAX = 5, PREFIX = 'idikkalam-v4-';
 const $ = id => document.getElementById(id);
+let KEYN = 0;
 function netMsg(t) { $('netMsg').textContent = t; }
 function netCleanup() {
-  const c = NET.conn, p = NET.peer;
-  NET.peer = null; NET.conn = null; NET.role = null; NET.lastRx = 0;   // clear first: close() can fire 'close' handlers synchronously
+  const c = NET.conn, p = NET.peer, mem = ROOM.members.slice();
+  NET.peer = null; NET.conn = null; NET.role = null; NET.lastRx = 0; NET.oppConn = null;
+  Object.assign(ROOM, { code: '', members: [], tour: null, fight: null, cup: null, me: '', phase: 'lobby', vs: null, ready: false });
   try { if (c) c.close(); } catch (e) {}
+  for (const m of mem) try { if (m.conn) m.conn.close(); } catch (e) {}
   try { if (p) p.destroy(); } catch (e) {}
 }
 function randCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 5; i++) s += A[Math.random() * A.length | 0]; return s; }
 const myPick = () => pickOf(PROF.sel);
-function hostRoom() {
+function meInfo() { return { name: PROF.name, av: PROF.avatar, fr: PROF.frame, uid: PROF.uid, wins: PROF.wins || 0, played: PROF.played || 0, coins: PROF.coins, pick: myPick() }; }
+function memSan(d) {
+  const p = d.pick || {}, ch = clamp(p.ch | 0, 0, CHARS.length - 1);
+  return { name: cleanName(d.name), av: AV.valid(d.av) ? d.av : 'c:' + CHARS[ch].id, fr: AV.validF(d.fr) ? d.fr : '', uid: /^[A-Z2-9]{8}$/.test(d.uid || '') ? d.uid : '', wins: clamp(d.wins | 0, 0, 1e7), played: clamp(d.played | 0, 0, 1e7),
+    coins: clamp(d.coins | 0, 0, 1e10), pick: { ch, wp: clamp(p.wp | 0, -1, WEAPONS.length - 1), up: clamp(p.up | 0, 0, 3), sk: clamp(p.sk | 0, 0, SKINS.length - 1), lv: clamp(p.lv | 0, 0, starMax(CHARS[ch])) } };
+}
+const pubMem = m => ({ key: m.key, name: m.name, av: m.av, fr: m.fr, uid: m.uid, wins: m.wins, played: m.played, coins: m.coins, pick: m.pick, tw: m.tw | 0 });
+const memOf = k => ROOM.members.find(m => m.key === k);
+const isHost = () => NET.role === 'host';
+// ---- host side
+function hostRoom(after) {
   if (typeof Peer === 'undefined') { netMsg('Online library failed to load.'); return; }
-  if (PROF.coins < stakeOf(PROF.table)) { netMsg('You need ' + fmt(stakeOf(PROF.table)) + ' coins to host this table. Pick a smaller one.'); return; }
   netCleanup(); NET.role = 'host';
   const code = randCode();
-  netMsg('Connecting to server...'); $('onChoose').style.display = 'none';
+  netMsg('Creating your room...');
   const peer = new Peer(PREFIX + code, { debug: 0 }); NET.peer = peer;
-  peer.on('open', () => { $('onWait').style.display = 'block'; $('roomCode').textContent = code; netMsg('Waiting for your friend to join...'); });
+  peer.on('open', () => {
+    Object.assign(ROOM, { code, me: 'H', table: PROF.table, rounds: PROF.rounds, phase: 'lobby', ready: true });
+    ROOM.members = [Object.assign({ key: 'H', conn: null, lastRx: Date.now() }, meInfo())];
+    netMsg(''); openRoom(); if (after) after();
+  });
   peer.on('connection', c => {
-    if (NET.conn) { c.close(); return; }
-    NET.conn = c;
-    c.on('data', onNetData);
-    c.on('close', () => netLost('Your opponent left the match.'));
+    c.on('data', d => hostData(c, d));
+    c.on('close', () => hostDrop(c));
   });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') { hostRoom(); return; }
-    netMsg('Network error: ' + (e.type || e) + '. Check internet and try again.'); $('onChoose').style.display = 'block';
+    if (e.type === 'unavailable-id') { hostRoom(after); return; }
+    if (e.type === 'peer-unavailable') return;   // an invite to an offline friend
+    if (!ROOM.ready) { netCleanup(); show('online'); netMsg('Network error: ' + (e.type || e) + '. Check internet and try again.'); }
   });
-  peer.on('disconnected', () => { if (!NET.conn) try { peer.reconnect(); } catch (e) {} });
+  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
 }
+function hostData(c, d) {
+  if (!d || NET.role !== 'host') return;
+  let m = ROOM.members.find(x => x.conn === c);
+  if (m) m.lastRx = Date.now();
+  if (d.t === 'ping') return;
+  if (d.t === 'freq' || d.t === 'facc' || d.t === 'fdec') { frMsg(d, c); return; }
+  if (d.t === 'hello') {
+    if (m) { Object.assign(m, memSan(d)); roomSync(); return; }
+    if (ROOM.members.length >= ROOM_MAX) { try { c.send({ t: 'full' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 500); return; }
+    m = Object.assign({ key: 'P' + (++KEYN), conn: c, lastRx: Date.now(), tw: 0 }, memSan(d)); ROOM.members.push(m);
+    if (ROOM.tour && !ROOM.tour.done) ROOM.tour.list.push(m.key);   // joins the queue of the running tournament
+    toast(m.name + ' JOINED THE ROOM'); snd('bell'); roomSync(); return;
+  }
+  if (!m) return;
+  if (d.t === 'me') { const k = memSan(Object.assign({}, m, d)); m.coins = k.coins; m.pick = k.pick; m.wins = k.wins; m.played = k.played; roomSync(); return; }
+  if (d.t === 'in') { if (G && G.mode === 'host' && ROOM.fight) { const i = ROOM.fight.indexOf(m.key); if (i >= 0 && SRC[i] instanceof RemoteInput) SRC[i].s = d; } return; }
+  if (d.t === 'bye') hostDrop(c);
+}
+function hostDrop(c) {
+  if (NET.role !== 'host') return;
+  const i = ROOM.members.findIndex(x => x.conn === c); if (i < 0) return;
+  const m = ROOM.members[i]; ROOM.members.splice(i, 1); try { c.close(); } catch (e) {}
+  toast(m.name + ' LEFT THE ROOM');
+  if (ROOM.fight && ROOM.fight.includes(m.key)) {
+    const other = ROOM.fight.find(k => k !== m.key);
+    if (G && G.mode === 'host' && G.phase !== 'over' && G.phase !== 'exec') { G.winner = ROOM.fight.indexOf(other); G.phase = 'over'; G.phaseT = 0; }
+    else if (ROOM.phase === 'vs') roomCancel(m.name + ' left before the fight.');
+  }
+  roomSync();
+}
+setInterval(() => {   // keep-alive: ping everyone, drop anyone silent for 12 s
+  if (NET.role !== 'host') return;
+  for (const m of ROOM.members.slice()) { if (!m.conn) continue; try { m.conn.send({ t: 'ping' }); } catch (e) {} if (Date.now() - m.lastRx > 12000) hostDrop(m.conn); }
+}, 2000);
+function roomPublic() { return { t: 'room', code: ROOM.code, table: ROOM.table, rounds: ROOM.rounds, tour: ROOM.tour, fight: ROOM.fight, cup: ROOM.cup, phase: ROOM.phase, members: ROOM.members.map(pubMem) }; }
+function roomSync() {
+  if (NET.role !== 'host') return;
+  const H = memOf('H'); if (H) Object.assign(H, meInfo());
+  const msg = roomPublic();
+  for (const m of ROOM.members) if (m.conn && m.conn.open) try { m.conn.send(Object.assign({ you: m.key }, msg)); } catch (e) {}
+  if (OVL === 'room') renderRoom();
+}
+function roomStart() {   // a new tournament: everyone in join order
+  if (!isHost()) return;
+  if (ROOM.members.length < 2) { toast('INVITE AT LEAST ONE FRIEND'); return; }
+  ROOM.tour = { list: ROOM.members.map(m => m.key), i: 0, champ: null, done: false, n: 0 }; ROOM.cup = null;
+  for (const m of ROOM.members) m.tw = 0;
+  roomNext();
+}
+function roomNext() {
+  if (!isHost() || !ROOM.tour) return;
+  const T = ROOM.table, tr = ROOM.tour, ok = k => { const m = memOf(k); if (!m) return false; if (m.coins < stakeOf(T)) { toast(m.name + ' NEEDS ' + cfmt(stakeOf(T)) + ' COINS · WATCHING'); return false; } return true; };
+  let a = tr.champ && memOf(tr.champ) ? tr.champ : null;
+  while (!a && tr.i < tr.list.length) { const k = tr.list[tr.i++]; if (ok(k)) a = k; }
+  let b = null;
+  while (!b && tr.i < tr.list.length) { const k = tr.list[tr.i++]; if (k !== a && ok(k)) b = k; }
+  if (!a || !b) { roomFinish(a); return; }
+  ROOM.fight = [a, b]; ROOM.phase = 'vs'; tr.n++;
+  const msg = { t: 'vs', T, keys: [a, b], fight: [pubMem(memOf(a)), pubMem(memOf(b))], need: (ROOM.rounds + 1) / 2, stage: pickStage(), n: tr.n, total: Math.max(1, tr.list.length - 1) };
+  for (const m of ROOM.members) if (m.conn && m.conn.open) try { m.conn.send(msg); } catch (e) {}
+  roomSync(); onVs(msg);
+}
+function roomFinish(k) {   // tournament over: the last winner lifts the cup
+  const tr = ROOM.tour; if (!tr) return;
+  tr.done = true; ROOM.fight = null; ROOM.phase = 'lobby';
+  const m = k && memOf(k); ROOM.cup = m ? k : null;
+  roomSync();
+  if (m) { const msg = { t: 'cup', m: pubMem(m) }; for (const x of ROOM.members) if (x.conn && x.conn.open) try { x.conn.send(msg); } catch (e) {} showCup(msg.m); }
+}
+function roomMatchOver(w) {   // host: a fight ended
+  const tr = ROOM.tour, k = ROOM.fight && ROOM.fight[w]; if (!tr || !k) return;
+  tr.champ = k; const m = memOf(k); if (m) m.tw = (m.tw | 0) + 1;
+  ROOM.fight = null; ROOM.phase = 'lobby';
+  setTimeout(() => {
+    if (NET.role !== 'host') return;
+    if (tr.i >= tr.list.length) roomFinish(k); else roomSync();
+    openRoom();
+  }, 4600);
+}
+function roomCancel(why) {
+  if (isHost()) { for (const m of ROOM.members) if (m.conn && m.conn.open) try { m.conn.send({ t: 'cancel', why }); } catch (e) {} ROOM.fight = null; ROOM.phase = 'lobby'; if (ROOM.tour && ROOM.tour.n) ROOM.tour.n--; }
+  if (VSPAID != null) { PROF.coins += stakeOf(VSPAID); VSPAID = null; saveProf(); }
+  for (const t of VS.tm) clearTimeout(t);
+  openRoom(); if (why) toast(why.toUpperCase()); roomSync();
+}
+// ---- everyone: a match is about to start
+function onVs(d) {
+  const T = clamp(d.T | 0, 0, TABLES.length - 1), A = memSan(d.fight[0]), B = memSan(d.fight[1]);
+  ROOM.vs = { T, keys: d.keys, A, B, need: d.need, stage: d.stage }; ROOM.fight = d.keys; ROOM.phase = 'vs';
+  const role = d.keys.indexOf(ROOM.me);
+  $('cardsPop').style.display = 'none'; $('cupPop').style.display = 'none';
+  NET.oppCard = null; NET.oppConn = null;
+  if (role >= 0) {
+    payStake(T); VSPAID = T; NET.prepaid = true;
+    const o = role === 0 ? d.fight[1] : d.fight[0]; NET.oppCard = cardSan({ uid: o.uid, name: o.name, av: o.av, fr: o.fr, ch: CHARS[(o.pick || {}).ch | 0].id, wins: o.wins, played: o.played });
+    NET.oppConn = isHost() ? (memOf(d.keys[1 - role]) || {}).conn || null : d.keys[1 - role] === 'H' ? NET.conn : null;
+  }
+  const me = role === 1 ? B : A, op = role === 1 ? A : B, side = x => ({ name: x.name, ch: x.pick.ch, coins: x.coins, av: [x.av, x.fr] });
+  if (G && G.mode !== 'demo') startDemo();
+  openVS({ T, mode: isHost() ? 'host' : 'guest', me: side(me), opp: side(op), start: isHost() ? roomPlay : null });
+  $('vsBack').style.visibility = isHost() ? 'visible' : 'hidden';
+  const tag = `MATCH ${d.n} OF ${d.total}`;
+  VS.tm.push(setTimeout(() => { $('vsMsg').textContent = role < 0 ? `${tag} · YOU ARE WATCHING` : isHost() ? tag : tag + ' · WAITING FOR THE HOST TO START...'; }, 2600));
+}
+function roomPlay() {   // host presses START FIGHTING
+  const v = ROOM.vs; if (!v) return;
+  VSPAID = null; ROOM.phase = 'match';
+  const hostIdx = v.keys.indexOf('H');
+  startMatch('host', { table: v.T, p0: v.A.pick, p1: v.B.pick, names: [v.A.name, v.B.name], avs: [[v.A.av, v.A.fr], [v.B.av, v.B.fr]], need: v.need, stage: v.stage, hostIdx });
+}
+// ---- guest side
 function joinRoom(code) {
   code = (code || '').trim().toUpperCase();
   if (code.length !== 5) { netMsg('Enter the 5-letter room code.'); return; }
@@ -1239,67 +1408,72 @@ function joinRoom(code) {
   const peer = new Peer({ debug: 0 }); NET.peer = peer;
   peer.on('open', () => {
     const c = peer.connect(PREFIX + code, { serialization: 'json', reliable: false }); NET.conn = c;
-    c.on('open', () => { const p = myPick(); c.send({ t: 'hello', ch: p.ch, wp: p.wp, up: p.up, sk: p.sk, name: PROF.name, coins: PROF.coins, av: PROF.avatar, fr: PROF.frame, uid: PROF.uid, wins: PROF.wins || 0, played: PROF.played || 0 }); netMsg('Joined! Waiting for the host...'); });
-    c.on('data', onNetData);
-    c.on('close', () => netLost('Host closed the room.'));
+    c.on('open', () => { c.send(Object.assign({ t: 'hello' }, meInfo())); netMsg('Joined! Opening the room...'); });
+    c.on('data', guestData);
+    c.on('close', () => netLost('The host closed the room.'));
   });
-  peer.on('error', e => {
-    netMsg(e.type === 'peer-unavailable' ? 'Room ' + code + ' not found. Check the code.' : 'Network error: ' + (e.type || e)); NET.conn = null;
-  });
+  peer.on('error', e => { netMsg(e.type === 'peer-unavailable' ? 'Room ' + code + ' not found. Check the code.' : 'Network error: ' + (e.type || e)); NET.conn = null; });
 }
-function netLost(msg) {
-  if (!NET.role) return;
-  NET.role = null;   // guard: closing the connection below fires 'close' again synchronously
-  if (VSPAID != null) { PROF.coins += stakeOf(VSPAID); VSPAID = null; NET.prepaid = false; saveProf(); msg += ' Your stake was returned.'; }
-  else if (G && (G.mode === 'host' || G.mode === 'guest') && G.table != null && G.phase !== 'over' && (G.mode === 'host' || G.staked)) { PROF.coins += stakeOf(G.table); saveProf(); msg += ' Your stake was returned.'; }
-  netCleanup(); toMenu(); show('online'); resetOnlineUI(); netMsg(msg);
-}
-const GKEYS = ['phase', 'phaseT', 'round', 'wins', 'timer', 'winner', 'slowT', 'hitstop', 'exec', 'pull', 'names', 'stage', 'executed', 'need', 'table', 'mid'];
-function onNetData(d) {
+function guestData(d) {
   if (!d) return;
   NET.lastRx = performance.now();
   if (d.t === 'ping') return;
   if (d.t === 'freq' || d.t === 'facc' || d.t === 'fdec') { frMsg(d, NET.conn); return; }
-  if (d.t === 'hello' && NET.role === 'host') {
-    if (G && G.mode === 'host') return;
-    const T = PROF.table;
-    if ((d.coins | 0) < stakeOf(T)) { try { NET.conn.send({ t: 'nobet', pot: stakeOf(T) * 2 }); } catch (e) {} const c = NET.conn; NET.conn = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 400); netMsg('A player tried to join without enough coins. Still waiting...'); return; }
-    if ($('vs').classList.contains('show')) return;
-    payStake(T); VSPAID = T;
-    const ch = clamp(d.ch | 0, 0, CHARS.length - 1), wp = clamp(d.wp | 0, -1, WEAPONS.length - 1), gname = cleanName(d.name);
-    const p1 = { ch, wp, up: clamp(d.up | 0, 0, 3), sk: clamp(d.sk | 0, 0, SKINS.length - 1) };
-    NET.oppAv = avSan(d); NET.oppCard = cardSan({ uid: d.uid, name: gname, av: d.av, fr: d.fr, ch: CHARS[ch].id, wins: d.wins, played: d.played });
-    try { NET.conn.send({ t: 'vs', T, name: PROF.name, ch: PROF.sel, coins: PROF.coins, av: PROF.avatar, fr: PROF.frame, uid: PROF.uid, wins: PROF.wins || 0, played: PROF.played || 0 }); } catch (e) {}
-    openVS({ T, mode: 'host', me: { name: PROF.name, ch: PROF.sel, coins: PROF.coins, av: [PROF.avatar, PROF.frame] }, opp: { name: gname, ch, coins: Math.max(0, (d.coins | 0) - stakeOf(T)), av: NET.oppAv },
-      start: () => startMatch('host', { table: T, p0: myPick(), p1, n1: gname, need: (PROF.rounds + 1) / 2, av1: NET.oppAv }) });
+  if (d.t === 'full') { netLost('That room is full (5 players).'); return; }
+  if (d.t === 'closed') { netLost('The host closed the room.'); return; }
+  if (d.t === 'room') {
+    const first = !ROOM.ready;
+    Object.assign(ROOM, { code: d.code, table: d.table | 0, rounds: d.rounds | 0, tour: d.tour, fight: d.fight, cup: d.cup, phase: d.phase, me: d.you, ready: true });
+    ROOM.members = (d.members || []).map(m => Object.assign({ key: m.key, tw: m.tw | 0 }, memSan(m)));
+    if (first || OVL === 'online') openRoom();
+    else if (OVL === 'room') renderRoom();
+    else if (OVL === 'result' && d.phase === 'lobby') setTimeout(() => { if (OVL === 'result' && NET.role === 'guest') openRoom(); }, 3000);
     return;
   }
-  if (d.t === 'nobet' && NET.role === 'guest') { const pot = d.pot | 0; netLost('That room plays for a pot of ' + fmt(pot) + '. You need ' + fmt(pot / 2) + ' coins to join.'); return; }
-  if (d.t === 'vs' && NET.role === 'guest') {
-    const T = clamp(d.T | 0, 0, TABLES.length - 1); payStake(T); VSPAID = T; NET.prepaid = true; NET.oppAv = avSan(d); NET.oppCard = cardSan({ uid: d.uid, name: d.name, av: d.av, fr: d.fr, ch: (CHARS[clamp(d.ch | 0, 0, CHARS.length - 1)] || CHARS[0]).id, wins: d.wins, played: d.played });
-    openVS({ T, mode: 'guest', me: { name: PROF.name, ch: PROF.sel, coins: PROF.coins, av: [PROF.avatar, PROF.frame] }, opp: { name: cleanName(d.name), ch: clamp(d.ch | 0, 0, CHARS.length - 1), coins: d.coins | 0, av: NET.oppAv } });
-    return;
+  if (d.t === 'vs') { onVs(d); return; }
+  if (d.t === 'cancel') { roomCancel(d.why); return; }
+  if (d.t === 'cup') { setTimeout(() => showCup(memSan(d.m)), OVL === 'result' ? 2600 : 0); return; }
+  if (d.t === 'st' && (!G || G.mode !== 'guest')) {
+    const v = ROOM.vs; if (!v) return;
+    VSPAID = null; const role = v.keys.indexOf(ROOM.me);
+    startMatch('guest', { me: role, p0: v.A.pick, p1: v.B.pick, names: [v.A.name, v.B.name], avs: [[v.A.av, v.A.fr], [v.B.av, v.B.fr]] });
   }
-  if (d.t === 'st' && NET.role === 'guest' && (!G || G.mode !== 'guest')) { VSPAID = null; startMatch('guest', { p0: { ch: 0, wp: -1 }, p1: myPick(), av0: NET.oppAv }); }
-  if (!G) return;
-  if (d.t === 'in' && G.mode === 'host' && SRC[1] instanceof RemoteInput) SRC[1].s = d;
-  else if (d.t === 'st' && G.mode === 'guest') {
-    if (d.g.mid !== G.mid) { G.rewarded = false; G.staked = !!NET.prepaid; NET.prepaid = false; }
-    for (const k of GKEYS) G[k] = d.g[k];
-    if (G.table != null && !G.staked) { G.staked = true; payStake(G.table); }
-    const old = G.f.map(f => [f.x, f.y, f.state + (f.move || '')]);
-    G.f[0].load(d.f[0]); G.f[1].load(d.f[1]);
-    G.f.forEach((f, i) => { f.px = old[i][0]; f.py = old[i][1]; f.pst = old[i][2]; });
-    { const now = performance.now(); GST.int = GST.t ? lerp(GST.int, clamp(now - GST.t, 8, 70), .15) : 16.7; GST.t = now; }
-    G.proj = d.p; G.zones = d.z;
-    for (const ev of d.ev) fx(ev);
-  }
+  if (!G || d.t !== 'st' || G.mode !== 'guest') return;
+  if (d.g.mid !== G.mid) { G.rewarded = false; G.staked = !!NET.prepaid; NET.prepaid = false; }
+  for (const k of GKEYS) G[k] = d.g[k];
+  if (G.table != null && !G.staked && G.me >= 0) { G.staked = true; payStake(G.table); }
+  const old = G.f.map(f => [f.x, f.y, f.state + (f.move || '')]);
+  G.f[0].load(d.f[0]); G.f[1].load(d.f[1]);
+  G.f.forEach((f, i) => { f.px = old[i][0]; f.py = old[i][1]; f.pst = old[i][2]; });
+  { const now = performance.now(); GST.int = GST.t ? lerp(GST.int, clamp(now - GST.t, 8, 70), .15) : 16.7; GST.t = now; }
+  G.proj = d.p; G.zones = d.z;
+  for (const ev of d.ev) fx(ev);
 }
+function netLost(msg) {
+  if (!NET.role) return;
+  NET.role = null;
+  if (VSPAID != null) { PROF.coins += stakeOf(VSPAID); VSPAID = null; NET.prepaid = false; saveProf(); msg += ' Your entry fee was returned.'; }
+  else if (G && (G.mode === 'host' || G.mode === 'guest') && G.table != null && G.phase !== 'over' && G.me >= 0 && (G.mode === 'host' || G.staked)) { PROF.coins += stakeOf(G.table); saveProf(); msg += ' Your entry fee was returned.'; }
+  netCleanup(); toMenu(); show('online'); resetOnlineUI(); netMsg(msg);
+}
+function roomLeave() {
+  if (isHost()) { for (const m of ROOM.members) if (m.conn && m.conn.open) try { m.conn.send({ t: 'closed' }); } catch (e) {} }
+  else if (NET.conn && NET.conn.open) try { NET.conn.send({ t: 'bye' }); } catch (e) {}
+  if (VSPAID != null) { PROF.coins += stakeOf(VSPAID); VSPAID = null; saveProf(); }
+  setTimeout(() => { netCleanup(); }, 150); NET.role = null;
+  startDemo(); show('online'); resetOnlineUI(); netMsg('You left the room.');
+}
+const GKEYS = ['phase', 'phaseT', 'round', 'wins', 'timer', 'winner', 'slowT', 'hitstop', 'exec', 'pull', 'names', 'stage', 'executed', 'need', 'table', 'mid'];
 function netSend() {
-  if (G.mode !== 'host' || !NET.conn || !NET.conn.open) { NETQ = []; return; }
+  if (G.mode !== 'host' || NET.role !== 'host') { NETQ = []; return; }
   const g = {}; for (const k of GKEYS) g[k] = G[k];
   const p = G.proj.map(q => Object.assign({}, q, { x: Math.round(q.x), y: Math.round(q.y), a: +(q.a || 0).toFixed(2) }));
-  try { NET.conn.send({ t: 'st', g, f: [G.f[0].ser(), G.f[1].ser()], p, z: G.zones, ev: NETQ }); } catch (e) {}
+  const msg = { t: 'st', g, f: [G.f[0].ser(), G.f[1].ser()], p, z: G.zones, ev: NETQ }, fight = ROOM.fight || [];
+  for (const m of ROOM.members) {
+    if (!m.conn || !m.conn.open) continue;
+    if (!fight.includes(m.key) && (G.frame & 1) && !NETQ.length) continue;   // watchers get every other frame
+    try { m.conn.send(msg); } catch (e) {}
+  }
   NETQ = [];
 }
 function guestSend() {
@@ -1307,7 +1481,53 @@ function guestSend() {
   const r = GUEST_IN.raw(); r.t = 'in';
   try { NET.conn.send(r); } catch (e) {}
 }
-
+// ---- the room screen
+function openRoom() {
+  if (!ROOM.ready) return;
+  if (G && G.mode !== 'demo') startDemo();
+  $('cardsPop').style.display = 'none';
+  show('room'); playMusic('menu'); renderRoom();
+}
+function renderRoom() {
+  const host = isHost(), T = ROOM.table, tr = ROOM.tour, F = ROOM.fight || [];
+  $('rmCode').textContent = ROOM.code;
+  $('rmArena').innerHTML = `${TABLES[T][0].toUpperCase()} <small>ENTRY <span class="coin"></span>${cfmt(stakeOf(T))} · REWARD <span class="coin"></span>${cfmt(TABLES[T][1])} · BEST OF ${ROOM.rounds}</small>`;
+  const nextKeys = [];
+  if (tr && !tr.done) { if (tr.champ) nextKeys.push(tr.champ); for (let j = tr.i; j < tr.list.length && nextKeys.length < 2; j++) if (!nextKeys.includes(tr.list[j])) nextKeys.push(tr.list[j]); }
+  const slots = [];
+  for (let n = 0; n < ROOM_MAX; n++) {
+    const m = ROOM.members[n];
+    if (!m) { slots.push('<div class="rmslot empty"><div class="rmav"></div><b>WAITING...</b><small>Invite a friend</small></div>'); continue; }
+    const C = CHARS[m.pick.ch], tags = [m.key === 'H' ? '<i class="rh">HOST</i>' : '', ROOM.cup === m.key ? '<i class="rc">&#127942; CHAMPION</i>' : '',
+      F.includes(m.key) ? '<i class="rf">FIGHTING</i>' : tr && !tr.done && nextKeys.includes(m.key) ? '<i class="rn">NEXT</i>' : '', m.key === ROOM.me ? '<i class="ry">YOU</i>' : ''].join('');
+    slots.push(`<div class="rmslot ${m.key === ROOM.me ? 'me' : ''} ${ROOM.cup === m.key ? 'champ' : ''}"><canvas class="rmav" width="128" height="128" data-av="${m.av}" data-fr="${m.fr}"></canvas>
+      <b>${m.name}</b><div class="rmch"><img src="${headSrc(m.pick.ch)}" alt="">${C.name.toUpperCase()} <span>${'★'.repeat(m.pick.lv)}</span></div>
+      <div class="rmcoin"><span class="coin"></span>${cfmt(m.coins)}${m.tw ? ` · ${m.tw} WIN${m.tw > 1 ? 'S' : ''}` : ''}</div><div class="rmtags">${tags}</div></div>`);
+  }
+  $('rmSlots').innerHTML = slots.join('');
+  const n = ROOM.members.length;
+  $('rmInfo').textContent = tr && !tr.done ? `TOURNAMENT · MATCH ${tr.n} OF ${Math.max(1, tr.list.length - 1)} DONE · NEXT: ${nextKeys.map(k => (memOf(k) || {}).name || '?').join(' VS ')}`
+    : ROOM.cup ? `TOURNAMENT OVER · CHAMPION: ${(memOf(ROOM.cup) || {}).name || '?'} · START A NEW ONE ANY TIME` : `${n} / ${ROOM_MAX} PLAYERS · two fight, everyone else watches · winner stays on`;
+  $('rmHostBtns').style.display = host ? '' : 'none'; $('rmGuestMsg').style.display = host ? 'none' : '';
+  $('rmGo').textContent = tr && !tr.done ? 'NEXT MATCH' : ROOM.cup ? 'NEW TOURNAMENT' : 'START';
+  $('rmGo').disabled = n < 2;
+  $('rmLeave').textContent = host ? 'CLOSE ROOM' : 'LEAVE ROOM';
+  for (const b of document.querySelectorAll('[data-rmr]')) b.classList.toggle('on', +b.dataset.rmr === ROOM.rounds);
+  updCoins();
+}
+function showCup(m) {
+  const box = $('cupPop');
+  box.innerHTML = `<div class="cupwrap"><div class="cuprays"></div>
+    <svg class="cupsvg" viewBox="0 0 120 130"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f2c23a"/><stop offset="1" stop-color="#a8700c"/></linearGradient></defs>
+      <path d="M30 10h60v22c0 22-12 38-30 40-18-2-30-18-30-40z" fill="url(#cg)" stroke="#5a3a04" stroke-width="3"/>
+      <path d="M30 16H12c0 18 8 28 22 30M90 16h18c0 18-8 28-22 30" fill="none" stroke="url(#cg)" stroke-width="7" stroke-linecap="round"/>
+      <rect x="52" y="72" width="16" height="22" fill="url(#cg)" stroke="#5a3a04" stroke-width="3"/><rect x="36" y="94" width="48" height="12" rx="3" fill="url(#cg)" stroke="#5a3a04" stroke-width="3"/>
+      <rect x="28" y="106" width="64" height="14" rx="3" fill="#3a2a14" stroke="#5a3a04" stroke-width="3"/><path d="M44 22l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#fff6c8" opacity=".85"/></svg>
+    <canvas class="cupav" width="128" height="128" data-av="${m.av}" data-fr="${m.fr}"></canvas>
+    <h2>${m.name}</h2><div class="cupt">TOURNAMENT CHAMPION</div><button class="btn red" data-act="cupok">BACK TO ROOM</button>
+    ${Array.from({ length: 26 }, (_, i) => `<i class="conf" style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .18}s;background:${['#ffd84a', '#ff5a5a', '#5ad8ff', '#7aff6a', '#ff9ad8'][i % 5]}"></i>`).join('')}</div>`;
+  box.style.display = 'flex'; snd('bell'); snd('buy');
+}
 // ---------------------------------------------------------------- character rendering
 function limb2(a, b, c, w1, w2, c1, c2, ol) {
   ctx.strokeStyle = ol;
@@ -1668,9 +1888,9 @@ function powerHook(f, opp, m, fd) {
       if (t === su) { const tp = limbWorld(f, fkFor(f), 'fh'); spawnProj(Object.assign({}, base, { k: 'web', w: -1, x: tp[0], y: tp[1], vx: f.facing * 27, life: 30, r: 30, dmg: 3 * mul })); emit({ e: 'snd', s: 'whoosh2' }); }
       break;
     case 'flight':   // Aethon: fly up, sweep eye-lasers over the floor
-      if (t === su) { f.vy = -20; f.onGround = false; emit({ e: 'snd', s: 'jet' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3 }); }
+      if (t === su) { emit({ e: 'snd', s: 'magic' }); emit({ e: 'ring', x: f.x, y: f.y - 230, r: 90, c: '#ff8a3a' }); }
       if (t > su && t < su + m.ac) {
-        f.vy = (-300 - f.y) * .16; f.vx = 0; f.onGround = false; f.facing = Math.sign(opp.x - f.x) || f.facing;
+        f.vx = 0; f.facing = Math.sign(opp.x - f.x) || f.facing;
         const k = t - su - 14, span = m.ac - 14;
         if (k >= 0) {
           const bx = opp.x + lerp(-170, 170, clamp(k / span, 0, 1)) * f.facing; f.laser = { x: bx, f: G.frame };
@@ -4500,7 +4720,7 @@ function drawHUD() {
   if (G.mode !== 'guest' && G.mode !== 'host') {
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 22, 82, 44, 38, 10); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.fillRect(VW / 2 - 9, 91, 6, 20); ctx.fillRect(VW / 2 + 3, 91, 6, 20);
-  } else txt('ONLINE', VW / 2, 90, 13, '#7fd8ff', 'center', 4);
+  } else txt(G.me < 0 ? 'WATCHING' : 'ONLINE', VW / 2, 90, 13, G.me < 0 ? '#ffd84a' : '#7fd8ff', 'center', 4);
   if (G.table != null) { const py = G.mode === 'cpu' ? 138 : 112; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 70, py - 13, 140, 26, 10); ctx.fill(); txt('REWARD ' + cfmt(TABLES[G.table][1]), VW / 2, py, 16, '#ffd84a', 'center', 4); }
 }
 function drawBanners() {
@@ -4595,14 +4815,18 @@ function renderSelect() {
   const i = SEL.idx, C = CHARS[i], own = owns(i);
   if (!TIERF.ch) TIERF.ch = tierOf(C)[1];
   tierBar($('chTiers'), TIERS, TIERF.ch, n => ORDER.filter(k => tierOf(CHARS[k])[1] === n).length);
-  $('chGrid').innerHTML = ORDER.filter(k => tierOf(CHARS[k])[1] === TIERF.ch).map(k => {
+  $('chGrid').innerHTML = ORDER.filter(k => tierOf(CHARS[k])[1] === TIERF.ch).sort((a, b) => (owns(b) - owns(a)) || (CHARS[a].price - CHARS[b].price)).map(k => {
     const c = CHARS[k], o = owns(k), tr = tierOf(c);
     return `<div class="card ${k === i ? 'sel' : ''} ${o ? '' : 'locked'}" data-ch="${k}" style="--tc:${tr[2]}">
-      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">MAIN</div>' : '') : !seasonOpen(c.season) ? `<div class="tag stag">&#128274; SEASON ${c.season}</div>` : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
-      <img src="${headSrc(k)}" alt=""><div class="nm">${c.name.toUpperCase()}</div></div>`;
+      ${o ? (PROF.sel === k && !SEL.p2 ? '<div class="tag ok">EQUIPPED</div>' : '') : !seasonOpen(c.season) ? `<div class="tag stag">&#128274; SEASON ${c.season}</div>` : c.dia ? `<div class="tag dtag"><span class="dia"></span>${fmt(c.dia)}</div>` : `<div class="tag"><span class="coin"></span>${fmt(c.price)}</div>`}
+      <img src="${headSrc(k)}" alt=""><div class="nm">${c.name.toUpperCase()}</div>${o && lvOf(k) ? `<div class="cst">${'★'.repeat(lvOf(k))}</div>` : ''}${lvReady(k) ? '<div class="cdot"></div>' : ''}</div>`;
   }).join('');
   const tr = tierOf(C);
   $('selName').innerHTML = `${C.name.toUpperCase()} <span class="tier" style="color:${tr[2]}">${tr[1]}</span>`;
+  { const lv = lvOf(i), max = starMax(C), need = own ? cardNeed(C, lv) : cardNeed(C, 0), have = cardsOf(i), ready = lvReady(i);
+    $('selLvl').innerHTML = `<div class="lvrow"><span class="lvst">${'★'.repeat(lv)}<i>${'★'.repeat(max - lv)}</i></span><span class="lvtx">${own ? (lv ? '+' + lv * 8 + '% HEALTH · +' + lv * 5 + '% POWER' : 'NO STARS YET') : 'COLLECT CARDS TO UNLOCK FREE'}</span></div>
+      <div class="xbar"><i style="width:${own && lv >= max ? 100 : Math.min(100, have / need * 100)}%"></i><span>${own && lv >= max ? 'MAX STARS' : 'CARDS ' + have + ' / ' + need}</span></div>
+      ${ready ? `<button class="btn small gold lvup" data-act="starup">UPGRADE TO ★${lv + 1}</button>` : ''}`; }
   $('selStats').innerHTML = statBar('HEALTH', (C.hp - 80) / 65) + statBar('POWER', (C.pow - .9) / .4) + statBar('SPEED', (C.spd - .75) / .5);
   const shop = SEL.mode === 'shop', tab = shop ? SEL.tab : 'fighters', up = upOf(i);
   const stars = n => `<span class="stars">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`;
@@ -4635,7 +4859,8 @@ function renderSelect() {
     if (skinOf(i) === SEL.sk) { go.textContent = 'EQUIPPED'; go.disabled = true; go.className = 'btn small'; }
     else if (ownsSkin(i, SEL.sk)) { go.textContent = 'WEAR'; go.disabled = false; go.className = 'btn small red'; }
     else { go.innerHTML = 'BUY ' + price(SKIN_PRICE); go.disabled = PROF.coins < SKIN_PRICE; go.className = 'btn small gold'; msg = PROF.coins < SKIN_PRICE ? `Need ${fmt(SKIN_PRICE - PROF.coins)} more coins.` : ''; }
-  } else { go.textContent = shop ? 'SET AS MAIN' : 'FIGHT!'; go.disabled = false; go.className = 'btn small red'; }
+  } else if (shop && PROF.sel === i) { go.textContent = 'EQUIPPED'; go.disabled = true; go.className = 'btn small'; }
+  else { go.textContent = shop ? 'EQUIP' : 'FIGHT!'; go.disabled = false; go.className = 'btn small red'; }
   $('selMsg').textContent = msg;
   updCoins();
   PREV.f = new Fighter(0, i, wp, up, SEL.sk); PREV.f.x = 0;
@@ -4656,20 +4881,24 @@ function previewTick() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (pc.width !== Math.round(w * dpr) || pc.height !== Math.round(h * dpr)) { pc.width = Math.round(w * dpr); pc.height = Math.round(h * dpr); }
   f.clk++; f.t++;
-  // showcase loop: idle -> weapon combo -> idle
+  // showcase loop, like in a fight: weapon combo -> kick combo -> special power -> again
   if (f.state === 'attack') {
     const fd = frameData(f), m = MOVES[f.move];
     if (f.t >= fd.su + fd.ac + fd.rc) {
-      if (m.next && m.chain === 'p') { f.set('attack'); f.move = m.next; }
+      if (m.next && (m.chain === 'p' || m.chain === 'k') && MOVES[m.next]) { f.set('attack'); f.move = m.next; }
       else { f.set('idle'); f.move = null; }
     }
-  } else if (f.t > 70) { f.set('attack'); f.move = wcls(f).set.w; }
+  } else if (f.t > 40) {
+    PREV.step = ((PREV.step || 0) + 1) % 3;
+    const sp = spOf(f.C), mv = PREV.step === 0 ? wcls(f).set.w : PREV.step === 1 ? 'k1' : (MOVES[sp] ? sp : wcls(f).set.w);
+    f.set('attack'); f.move = mv;
+  }
   const pctx = pc.getContext('2d'), save = ctx; ctx = pctx;
   pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pc.width, pc.height);
   const sc = Math.min(pc.height / 330, pc.width / 300);
   pctx.setTransform(sc, 0, 0, sc, pc.width / 2 - 30 * sc, pc.height - 22 * sc);
   pctx.fillStyle = 'rgba(0,0,0,.3)'; pctx.beginPath(); pctx.ellipse(0, 3, 70, 11, 0, 0, 7); pctx.fill();
-  drawFighter(f, fkFor(f), {});
+  { const m = f.state === 'attack' ? MOVES[f.move] : null; drawFighter(f, fkFor(f), { glow: !!(m && m.special) }); }
   ctx = save;
 }
 const WSEL = { ch: 0, idx: -1 };
@@ -4698,7 +4927,8 @@ function renderWeapons() {
   const all = [-1].concat(WEAPONS.map(w => w.id));
   if (!TIERF.w) TIERF.w = wTierOf(WSEL.idx)[1];
   tierBar($('wTiers'), WTIERS.concat([[0, 'EXCLUSIVE', '#3ae8ff']]), TIERF.w, n => all.filter(j => wTierOf(j)[1] === n).length);
-  $('wGrid').innerHTML = all.filter(j => wTierOf(j)[1] === TIERF.w).map(card).join('');
+  const wPrice = j => j < 0 ? -1 : WEAPONS[j].dia ? 1e7 + WEAPONS[j].dia : WEAPONS[j].price;
+  $('wGrid').innerHTML = all.filter(j => wTierOf(j)[1] === TIERF.w).sort((a, b) => ((a === eq) ? -1 : 0) - ((b === eq) ? -1 : 0) || (ownsW(b) - ownsW(a)) || (wPrice(a) - wPrice(b))).map(card).join('');
   const i = WSEL.idx, w = i >= 0 ? WEAPONS[i] : null, st = weaponStats(i), own = ownsW(i);
   $('wDetail').innerHTML = `<img src="${wSrc(i)}" alt="">
     <div class="info"><div style="font-size:17px">${i >= 0 ? w.name.toUpperCase() : 'FISTS'} <span class="cls">${i >= 0 ? CLS[w.cls].name : 'Unarmed'}</span></div>
@@ -4732,7 +4962,7 @@ function cpuPick(lv, avoid, T) {
     const pool = WEAPONS.filter(w => w.price <= cap && !w.dia).map(w => w.id);
     wp = Math.random() < .15 ? -1 : pool[Math.random() * pool.length | 0];
   }
-  return { ch, wp, up: Math.min(3, lv + (T >= 4 ? 1 : 0)), sk: Math.random() < .5 ? 0 : 1 + (Math.random() * (SKINS.length - 1) | 0) };
+  return { ch, wp, lv: Math.min(starMax(CHARS[ch]), lv + (T >= 5 ? 1 : 0)), up: Math.min(3, lv + (T >= 4 ? 1 : 0)), sk: Math.random() < .5 ? 0 : 1 + (Math.random() * (SKINS.length - 1) | 0) };
 }
 let LAST = null;
 function startMatch(mode, opts) {
@@ -4746,12 +4976,14 @@ function startMatch(mode, opts) {
   } else if (mode === 'local') {
     const p1 = new Pad('p1', 'P1'), p2 = new Pad('p2', 'P2'); p1.fighter = 0; p2.fighter = 1; TOUCH.pads = [p1, p2];
     SRC = [new LocalInput(p1, [KMAP[0]]), new LocalInput(p2, [KMAP[1]])];
-  } else if (mode === 'host') {
-    const pad = new Pad('full'); pad.fighter = 0; TOUCH.pads = [pad];
-    SRC = [new LocalInput(pad, KMAP), new RemoteInput()];
+  } else if (mode === 'host') {   // the host may fight as either fighter, or just watch
+    const hi = opts.hostIdx == null ? 0 : opts.hostIdx;
+    if (hi >= 0) { const pad = new Pad('full'); pad.fighter = hi; TOUCH.pads = [pad]; SRC = [0, 1].map(i => i === hi ? new LocalInput(pad, KMAP) : new RemoteInput()); }
+    else { TOUCH.pads = []; SRC = [new RemoteInput(), new RemoteInput()]; }
   } else if (mode === 'guest') {
-    const pad = new Pad('full'); pad.fighter = 1; TOUCH.pads = [pad];
-    GUEST_IN = new LocalInput(pad, KMAP); SRC = [null, null];
+    const me = opts.me == null ? 1 : opts.me;
+    if (me >= 0) { const pad = new Pad('full'); pad.fighter = me; TOUCH.pads = [pad]; GUEST_IN = new LocalInput(pad, KMAP); } else { TOUCH.pads = []; GUEST_IN = null; }
+    SRC = [null, null];
   }
   hideAll();
   MUSIC.duck = 1; playMusic('fight');
@@ -4933,6 +5165,10 @@ document.addEventListener('click', e => {
     if (TSEL.mode === 'cpu') startCpuTable(T); else { PROF.table = T; saveProf(); resetOnlineUI(); show('online'); }
     return;
   }
+  const rr = e.target.closest('[data-rmr]');
+  if (rr) { audioInit(); snd('ui'); if (isHost()) { ROOM.rounds = +rr.dataset.rmr; PROF.rounds = ROOM.rounds; saveProf(); roomSync(); } return; }
+  const iv = e.target.closest('[data-inv]');
+  if (iv) { audioInit(); snd('ui'); sendInvite(iv.dataset.inv); iv.disabled = true; iv.textContent = 'SENT'; return; }
   const rb = e.target.closest('[data-rounds]');
   if (rb) { audioInit(); snd('ui'); PROF.rounds = +rb.dataset.rounds; saveProf(); resetOnlineUI(); return; }
   const card = e.target.closest('[data-ch]');
@@ -4946,8 +5182,10 @@ document.addEventListener('click', e => {
   else if (a.startsWith('lv')) { const lv = +a[2], me = PROF.sel; startMatch('cpu', { lv, p0: pickOf(me), p1: cpuPick(lv, me) }); }
   else if (a === 'local') flowLocal();
   else if (a === 'online') flowOnline();
-  else if (a === 'armory' || a === 'store') openSelect({ mode: 'shop', title: 'STORE', cb: (i) => { PROF.sel = i; saveProf(); toast(CHARS[i].name.toUpperCase() + ' IS YOUR MAIN FIGHTER'); renderSelect(); }, back: () => show('menu') });
+  else if (a === 'armory' || a === 'store') openSelect({ mode: 'shop', title: 'STORE', cb: (i) => { PROF.sel = i; saveProf(); toast(CHARS[i].name.toUpperCase() + ' EQUIPPED'); snd('buy'); renderSelect(); }, back: () => show('menu') });
   else if (a === 'help') show('help');
+  else if (a === 'cardsok') { $('cardsPop').style.display = 'none'; }
+  else if (a === 'starup') { const i = SEL.idx, C = CHARS[i]; if (lvReady(i)) { const lv = lvOf(i); PROF.cards[C.id] -= cardNeed(C, lv); PROF.lv[C.id] = lv + 1; saveProf(); snd('buy'); snd('bell'); toast(C.name.toUpperCase() + ' IS NOW ★' + (lv + 1)); renderSelect(); } }
   else if (a === 'bosses') openBosses();
   else if (a === 'bossback') show('menu');
   else if (a === 'bL' || a === 'bR') { const g = $('bGrid'), w = g.children[0] ? g.children[0].offsetWidth : 300; g.scrollBy({ left: (a === 'bL' ? -1 : 1) * w, behavior: 'smooth' }); }
@@ -4962,7 +5200,8 @@ document.addEventListener('click', e => {
   else if (a === 'vsback') {
     for (const t of VS.tm) clearTimeout(t);
     if (VSPAID != null) { PROF.coins += stakeOf(VSPAID); VSPAID = null; saveProf(); }
-    if (VS.cfg && (VS.cfg.mode === 'host' || VS.cfg.mode === 'guest')) { netCleanup(); resetOnlineUI(); show('online'); netMsg('You left the room. Your stake was returned.'); }
+    if (VS.cfg && (VS.cfg.mode === 'host' || VS.cfg.mode === 'guest') && ROOM.code) { roomCancel('Match cancelled by the host.'); }
+    else if (VS.cfg && (VS.cfg.mode === 'host' || VS.cfg.mode === 'guest')) { netCleanup(); resetOnlineUI(); show('online'); netMsg('You left the room. Your stake was returned.'); }
     else openTables('cpu');
   }
   else if (a === 'tback') { if (TSEL.mode === 'cpu') show('menu'); else { resetOnlineUI(); show('online'); } }
@@ -4987,6 +5226,14 @@ document.addEventListener('click', e => {
     renderWeapons();
   }
   else if (a === 'host') hostRoom();
+  else if (a === 'rmgo') { if (ROOM.tour && !ROOM.tour.done) roomNext(); else roomStart(); }
+  else if (a === 'rmleave') roomLeave();
+  else if (a === 'toroom') openRoom();
+  else if (a === 'cupok') { $('cupPop').style.display = 'none'; if (ROOM.code) openRoom(); }
+  else if (a === 'rmarL' || a === 'rmarR') { if (isHost() && !ROOM.fight) { ROOM.table = (ROOM.table + (a === 'rmarL' ? TABLES.length - 1 : 1)) % TABLES.length; PROF.table = ROOM.table; saveProf(); roomSync(); } }
+  else if (a === 'rminvite') openInvites();
+  else if (a === 'oninvite') { if (ROOM.code) openInvites(); else hostRoom(openInvites); }
+  else if (a === 'invclose') $('invPop').style.display = 'none';
   else if (a === 'join') joinRoom($('joinCode').value);
   else if (a === 'netback') { netCleanup(); show('menu'); }
   else if (a === 'resume') { G.paused = false; MUSIC.duck = 1; hideAll(); }
@@ -5182,7 +5429,10 @@ function pfAll(tab) {
   const ch = ORDER.map(i => ({ k: 'c:' + CHARS[i].id, name: CHARS[i].name, price: 0, ch: i }));
   return ch.filter(x => ownsAv(x.k)).concat(ch.filter(x => !ownsAv(x.k)), AV.AVATARS.map(a => ({ k: 'a:' + a.id, name: a.name, price: a.price, legend: a.legend })));
 }
-function pfItems() { return pfAll(PF.tab).filter(it => pfCatOf(PF.tab, it.k) === PF.cat); }
+function pfItems() {   // equipped first, then everything you own, then the rest by price
+  const av = PF.tab === 'avatars', eq = av ? PROF.avatar : PROF.frame, own = it => av ? ownsAv(it.k) : ownsFr(it.k);
+  return pfAll(PF.tab).filter(it => pfCatOf(PF.tab, it.k) === PF.cat).map((it, i) => [it, i]).sort((A, B) => ((B[0].k === eq) - (A[0].k === eq)) || (own(B[0]) - own(A[0])) || ((A[0].price || 0) - (B[0].price || 0)) || (A[1] - B[1])).map(x => x[0]);
+}
 function pfSetCat(cat) {
   PF.cat = cat; const av = PF.tab === 'avatars', eq = av ? PROF.avatar : PROF.frame, items = pfItems();
   const pick = pfCatOf(PF.tab, eq) === cat ? eq : (items[0] || {}).k;
@@ -5301,8 +5551,35 @@ function frMark(uid, on, card) {
   if (f && on) { const c = cardSan(card); if (c && c.uid === uid) Object.assign(f, c); f.seen = Date.now(); saveProf(); }
   frRender(); frBadge();
 }
+function sendInvite(uid) {
+  if (!ROOM.code) return;
+  if (!FR.ready) { frStart(); toast('CONNECTING... TRY AGAIN'); return; }
+  const c = FR.peer.connect(FPRE + uid, { serialization: 'json', reliable: true }), f = PROF.friends.find(x => x.uid === uid);
+  c.on('open', () => frSend(c, { t: 'inv', code: ROOM.code, card: myCard() }));
+  setTimeout(() => { try { c.close(); } catch (e) {} }, 6000);
+  toast('INVITE SENT TO ' + ((f && f.name) || 'FRIEND'));
+}
+function inviteFriend(uid) { if (ROOM.code) sendInvite(uid); else hostRoom(() => sendInvite(uid)); }
+function openInvites() {
+  frStart(); frCheckAll();
+  const L = PROF.friends.slice().sort((a, b) => (FR.online[b.uid] ? 1 : 0) - (FR.online[a.uid] ? 1 : 0) || a.name.localeCompare(b.name)), inRoom = new Set(ROOM.members.map(m => m.uid));
+  $('invPop').innerHTML = `<div class="invbox"><h3>INVITE FRIENDS <small>ROOM ${ROOM.code}</small></h3><div class="invlist">${L.length ? L.map(f => `<div class="invrow"><canvas width="128" height="128" data-av="${f.av}" data-fr="${f.fr}"></canvas><div><b>${f.name}</b>${frStatus(f)}</div>
+    ${inRoom.has(f.uid) ? '<button class="btn small" disabled>IN ROOM</button>' : `<button class="btn small ${FR.online[f.uid] ? 'red' : ''}" data-inv="${f.uid}" ${FR.online[f.uid] ? '' : 'disabled'}>INVITE</button>`}</div>`).join('')
+    : '<div class="frempty">No friends yet. Share the room code <b>' + ROOM.code + '</b> or add friends in FRIENDS.</div>'}</div><button class="btn small" data-act="invclose">CLOSE</button></div>`;
+  $('invPop').style.display = 'flex';
+}
+FR.invites = [];
+function invPopNext() {
+  const box = $('frPop'); if (box.style.display !== 'none' || !FR.invites.length || frBusy()) return;
+  const { card, code } = FR.invites[0];
+  box.innerHTML = `<canvas width="128" height="128" data-av="${card.av}" data-fr="${card.fr}"></canvas><div class="ft">${card.name}<small>invites you to room ${code}</small></div>` +
+    `<button class="btn small red" data-act="invjoin">JOIN</button><button class="btn small" data-act="invno">NO</button>`;
+  box.style.display = 'flex'; snd('bell');
+}
+setInterval(invPopNext, 1200);
 function frPresence(d, c) {
   if (!d) return;
+  if (d.t === 'inv') { const k = cardSan(d.card), code = String(d.code || '').toUpperCase(); if (k && isFriend(k.uid) && /^[A-Z2-9]{5}$/.test(code) && code !== ROOM.code && !FR.invites.some(x => x.code === code)) { FR.invites.push({ card: k, code }); invPopNext(); } return; }
   if (d.t === 'knock') { const k = cardSan(d.card); if (k && isFriend(k.uid)) { const f = PROF.friends.find(x => x.uid === k.uid); Object.assign(f, k); f.seen = Date.now(); FR.online[k.uid] = true; saveProf(); frRender(); frBadge(); }
     try { c.send({ t: 'here', card: myCard() }); } catch (e) {} return; }
   frMsg(d, c);
@@ -5334,13 +5611,13 @@ function frAnswer(yes) {
 }
 setInterval(frPopNext, 1000);
 function frRequestOpp() {
-  const k = NET.oppCard; if (!k || !NET.conn || isFriend(k.uid)) return;
-  frSend(NET.conn, { t: 'freq', card: myCard() }); FR.reqOut[k.uid] = 1; frUpdButtons(); toast('FRIEND REQUEST SENT');
+  const k = NET.oppCard, c = NET.oppConn; if (!k || !c || isFriend(k.uid)) return;
+  frSend(c, { t: 'freq', card: myCard() }); FR.reqOut[k.uid] = 1; frUpdButtons(); toast('FRIEND REQUEST SENT');
 }
 function frUpdButtons() {
   const k = NET.oppCard, online = G && (G.mode === 'host' || G.mode === 'guest' || (VS.cfg && (VS.cfg.mode === 'host' || VS.cfg.mode === 'guest')));
   for (const id of ['vsFr', 'resFr']) { const b = $(id); if (!b) continue;
-    if (!k || !online || !NET.conn || (id === 'vsFr' && $('vsOpp').classList.contains('spin'))) { b.style.display = 'none'; continue; }
+    if (!k || !online || !NET.oppConn || (id === 'vsFr' && $('vsOpp').classList.contains('spin'))) { b.style.display = 'none'; continue; }
     b.style.display = 'block'; const fr = isFriend(k.uid), sent = FR.reqOut[k.uid];
     b.disabled = !!(fr || sent); b.textContent = fr ? '✓ FRIENDS' : sent ? 'REQUEST SENT' : '+ ADD FRIEND'; }
 }
@@ -5378,7 +5655,7 @@ function frShowCard(uid, keep) {
     <div class="fch"><img src="${headSrc(i)}" alt=""><div>MAIN FIGHTER<br><b style="color:${tr[2]}">${C.name.toUpperCase()}</b> <span class="tier" style="color:${tr[2]}">${tr[1]}</span></div></div>
     <div class="fstats"><div><b>${fmt(f.wins)}</b>WINS</div><div><b>${fmt(losses)}</b>LOSSES</div><div><b>${fmt(f.played)}</b>MATCHES</div><div><b>${rate}</b>WIN RATE</div></div>
     <div class="fsince">Friends since ${new Date(f.since || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} &middot; code ${f.uid}</div>
-    <div class="fbtns"><button class="btn small" data-act="frclose">CLOSE</button><button class="btn small" style="background:${FR.rmArm ? '#e15b55' : '#3a3a44'};color:#fff" data-act="frremove">${FR.rmArm ? 'TAP AGAIN TO REMOVE' : 'REMOVE FRIEND'}</button></div></div>`;
+    <div class="fbtns"><button class="btn small" data-act="frclose">CLOSE</button>${FR.online[f.uid] ? '<button class="btn small red" data-act="frinvite">INVITE TO ROOM</button>' : ''}<button class="btn small" style="background:${FR.rmArm ? '#e15b55' : '#3a3a44'};color:#fff" data-act="frremove">${FR.rmArm ? 'TAP AGAIN TO REMOVE' : 'REMOVE FRIEND'}</button></div></div>`;
   $('frCardWrap').style.display = 'flex';
 }
 function frCloseCard() { FR.cardFor = null; FR.rmArm = false; $('frCardWrap').style.display = 'none'; }
@@ -5393,6 +5670,8 @@ document.addEventListener('click', e => {
   const a = b.dataset.act;
   if (a === 'friends') openFriends(); else if (a === 'frback') { frCloseCard(); show('menu'); } else if (a === 'frbycode') frByCode();
   else if (a === 'frclose') frCloseCard(); else if (a === 'fracc') frAnswer(true); else if (a === 'frdec') frAnswer(false); else if (a === 'fradd') frRequestOpp();
+  else if (a === 'frinvite') { if (FR.cardFor) { const uid = FR.cardFor; frCloseCard(); show('online'); resetOnlineUI(); inviteFriend(uid); } }
+  else if (a === 'invjoin' || a === 'invno') { const iv = FR.invites.shift(); $('frPop').style.display = 'none'; if (a === 'invjoin' && iv) { if (NET.role) roomLeave(); startDemo(); show('online'); resetOnlineUI(); joinRoom(iv.code); } setTimeout(invPopNext, 600); }
   else if (a === 'frremove') { if (!FR.rmArm) { FR.rmArm = true; frShowCard(FR.cardFor, true); } else { PROF.friends = PROF.friends.filter(f => f.uid !== FR.cardFor); delete FR.online[FR.cardFor]; saveProf(); frCloseCard(); frRender(); frBadge(); toast('FRIEND REMOVED'); } }
 });
 // go offline the moment the Android app is put away (WebView timers stop in the background); back online on return
@@ -5406,7 +5685,8 @@ window.onBack = () => {
   const vis = document.querySelector('.ov.show');
   if (vis && vis.id === 'vs') { document.querySelector('[data-act=vsback]').click(); return true; }
   if (vis && vis.id === 'arenas') { document.querySelector('[data-act=tback]').click(); return true; }
-  if (G && G.mode !== 'demo' && !vis) { if (G.mode === 'host' || G.mode === 'guest') { netCleanup(); toMenu(); } else togglePause(); return true; }
+  if (G && G.mode !== 'demo' && !vis) { if (G.mode === 'host' || G.mode === 'guest') { roomLeave(); } else togglePause(); return true; }
+  if (vis && vis.id === 'room') { roomLeave(); return true; }
   if (vis && vis.id !== 'menu') {
     if (vis.id === 'pause') { G.paused = false; MUSIC.duck = 1; hideAll(); }
     else if (vis.id === 'settings') show(SETBACK);
@@ -5419,20 +5699,23 @@ window.onBack = () => {
 };
 function awardCoins() {
   if (G.rewarded) return G.reward; G.rewarded = true;
-  const me = G.mode === 'guest' ? 1 : 0, won = G.winner === me, T = G.table;
-  const pot = T != null ? TABLES[T][1] : 0, r = won ? pot : 0;
+  if ((G.mode === 'host' || G.mode === 'guest') && G.me < 0) return (G.reward = { r: 0, spec: true, net: 0, why: (G.names[G.winner] || '') + ' wins' });
+  const me = G.mode === 'local' ? 0 : G.me, won = G.winner === me, T = G.table;
+  const pot = T != null ? TABLES[T][1] : 0, feeBack = T != null ? stakeOf(T) : 0, r = won ? pot + feeBack : 0;   // winner gets the entry fee back plus the reward
   PROF.coins += r; PROF.played++; if (won) PROF.wins++;
+  const cards = won && G.mode !== 'local' ? dropCards() : null;
   const bi = G.opts && G.opts.boss != null && G.mode === 'cpu' ? G.opts.boss : null;
   if (bi != null) {
     const first = !PROF.bossW[bi], dia = won ? (first ? BOSSES[bi].dia : Math.round(BOSSES[bi].dia / 2)) : 0;
     if (won) { PROF.bossW[bi] = (PROF.bossW[bi] || 0) + 1; PROF.dia += dia; }
     saveProf();
     const newSeason = won && first && bi % 7 === 6 && bi < 20 ? ' · SEASON ' + (BOSSES[bi].season + 1) + ' UNLOCKED: new bosses, Legends and weapons!' : '';
-    return (G.reward = { r: 0, dia, net: 0, boss: bi, first, why: BOSSES[bi].name + newSeason + (won ? (first ? ' DEFEATED · first win bonus' : ' defeated again · half reward') : ' wins this time · boss fights are free, try again!') });
+    return (G.reward = { r: 0, dia, net: 0, boss: bi, first, cards, why: BOSSES[bi].name + newSeason + (won ? (first ? ' DEFEATED · first win bonus' : ' defeated again · half reward') : ' wins this time · boss fights are free, try again!') });
   }
   saveProf();
   const fee = T != null ? stakeOf(T) : 0;
-  G.reward = { r, net: won ? pot - fee : -fee, why: T != null ? TABLES[T][0] + (won ? ' · reward won' : ' · entry fee lost') : '' };
+  if (NET.role === 'guest' && NET.conn && NET.conn.open) setTimeout(() => { try { NET.conn.send(Object.assign({ t: 'me' }, meInfo())); } catch (e) {} }, 300);
+  G.reward = { r, pot, fee, cards, net: won ? pot : -fee, why: T != null ? TABLES[T][0] + (won ? ' · reward won' : ' · entry fee lost') : '' };
   return G.reward;
 }
 function checkOver() {
@@ -5440,18 +5723,22 @@ function checkOver() {
   if (G.mode !== 'demo' && G.phase === 'over' && G.phaseT > 40) {
     if (!res.classList.contains('show')) {
       const won = G.winner === G.me;
-      $('resText').textContent = G.mode === 'local' ? (G.names[G.winner] || 'PLAYER ' + (G.winner + 1)) + ' WINS!' : won ? 'YOU WIN!' : 'YOU LOSE';
+      if (G.mode === 'host' && !G.roomDone) { G.roomDone = true; roomMatchOver(G.winner); }
+      $('resText').textContent = (G.mode === 'host' || G.mode === 'guest') && G.me < 0 ? (G.names[G.winner] || 'PLAYER') + ' WINS!' : G.mode === 'local' ? (G.names[G.winner] || 'PLAYER ' + (G.winner + 1)) + ' WINS!' : won ? 'YOU WIN!' : 'YOU LOSE';
       $('resText').style.color = won || G.mode === 'local' ? '#ffd84a' : '#ff6b4a';
       const rw = awardCoins();
-      if (rw.boss != null) $('resReward').innerHTML = rw.dia > 0 ? `<span class="dia"></span> +${cfmt(rw.dia)} DIAMONDS` : '<span style="color:#ff6b4a">NO DIAMONDS</span>';
-      else $('resReward').innerHTML = rw.r > 0 ? `<span class="coin"></span> +${cfmt(rw.r)} COINS` : `<span class="coin"></span> <span style="color:#ff6b4a">-${cfmt(-rw.net)} COINS</span>`;
-      $('resMsg').textContent = (rw.why ? rw.why + ' · ' : '') + (rw.boss != null ? 'Diamonds: ' + cfmt(PROF.dia) : 'Total: ' + cfmt(PROF.coins)) + (G.mode === 'guest' ? ' · Waiting for the host to start a rematch...' : '');
+      if (rw.spec) $('resReward').innerHTML = '<span style="color:#b8bac2">YOU WATCHED THIS MATCH</span>';
+      else if (rw.boss != null) $('resReward').innerHTML = rw.dia > 0 ? `<span class="dia"></span> +${cfmt(rw.dia)} DIAMONDS` : '<span style="color:#ff6b4a">NO DIAMONDS</span>';
+      else $('resReward').innerHTML = rw.r > 0 ? `<span class="coin"></span> +${cfmt(rw.r)} COINS` + (rw.fee ? `<small class="rwsplit">${cfmt(rw.pot)} reward + ${cfmt(rw.fee)} entry back</small>` : '') : `<span class="coin"></span> <span style="color:#ff6b4a">-${cfmt(-rw.net)} COINS</span>`;
+      $('resMsg').textContent = (rw.why ? rw.why + ' · ' : '') + (rw.boss != null ? 'Diamonds: ' + cfmt(PROF.dia) : 'Total: ' + cfmt(PROF.coins)) + (ROOM.code && (G.mode === 'guest' || G.mode === 'host') ? ' · back to the room in a moment' : '');
       const canRe = G.table == null || PROF.coins >= stakeOf(G.table);
       if (rw.boss != null) $('btnRematch').textContent = won ? 'FIGHT AGAIN' : 'TRY AGAIN';
       else $('btnRematch').textContent = 'REMATCH';
-      $('btnRematch').style.display = G.mode === 'guest' || !canRe ? 'none' : 'block';
+      $('btnRematch').style.display = G.mode === 'guest' || G.mode === 'host' || !canRe ? 'none' : 'block';
+      { const rm = ROOM.code && (G.mode === 'host' || G.mode === 'guest'); $('resRoom').style.display = rm ? 'block' : 'none'; $('resQuit').style.display = rm ? 'none' : 'block'; $('resBackBtn').style.display = rm ? 'none' : ''; }
       { const ra = $('resAv'), mv = G.me >= 0 ? avOf(G.me) : avOf(G.winner >= 0 ? G.winner : 0); ra.dataset.av = mv[0]; ra.dataset.fr = mv[1]; }
       show('result'); frUpdButtons();
+      if (rw.cards && rw.cards.length) setTimeout(() => showCards(rw.cards), 1500);
       if (rw.dia > 0) {
         const dv = $('diaVal'); dv.textContent = cfmt(PROF.dia - rw.dia);
         setTimeout(() => { flyCoins($('resReward'), $('topDias'), 18, 40, i => { if (i % 3 === 0) snd('coin'); }, 'dia'); tweenNum(dv, PROF.dia - rw.dia, PROF.dia, 1300, 450); }, 450);
@@ -5477,7 +5764,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(100, now - last); last = now; perfTick(dt);
   musicTick(dt);
-  if (NET.conn && NET.conn.open) {
+  if (NET.role === 'guest' && NET.conn && NET.conn.open) {
     if (!NET.lastRx) NET.lastRx = now;
     if (now - (NET.lastTx || 0) > 2000) { NET.lastTx = now; try { NET.conn.send({ t: 'ping' }); } catch (e) {} }
     if (now - NET.lastRx > 10000) { NET.lastRx = now; netLost('Connection lost.'); }
@@ -5501,14 +5788,15 @@ function frame(now) {
   trackVisuals(k);
   checkOver();
   const fps = G.mode === 'demo' ? (OVL === 'menu' ? Q.menu : 12) : OVL && OVL !== 'pause' ? 30 : G.paused ? 10 : Q.fps;
-  if (now - lastDraw >= 1000 / fps - 2) { lastDraw = now; DRAWN++; render(); previewTick(); }
+  if (now - lastDraw >= 1000 / fps - 2) { lastDraw = now; DRAWN++; render(); }
+  if (OVL === 'select' && now - (PREV.last || 0) >= 1000 / 60 - 2) { PREV.last = now; previewTick(); }
 }
 function applyQ() {
   const pick = PROF && PROF.gfx || 'auto'; QKEY = pick === 'auto' && LOWBAT ? 'saver' : pick; Q = QP[QKEY] || QP.auto;
   DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
 }
 try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.5' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.6' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 applyQ();
 updCoins();

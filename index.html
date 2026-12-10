@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = 'dbab5ba0f9'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'ea38aba3ad'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -562,6 +562,84 @@
   .msmall{height:clamp(32px,9vh,54px) !important}
   .mhome{gap:clamp(7px,2vh,14px) !important}
   #fsBtn,#instBtn{background:linear-gradient(180deg,#2c2d32,#1b1c20) !important;color:#e8e8ec !important;border:1px solid var(--mline) !important}
+  .rwsplit{display:block;font-size:.45em;color:#b8bac2;letter-spacing:1px;margin-top:2px;font-weight:700}
+  /* v6.6 fighter cards */
+  .sellvl{margin:2px 0 4px}
+  .lvrow{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
+  .lvst{color:#ffd84a;font-size:15px;letter-spacing:1px}.lvst i{font-style:normal;color:#4a4b52}
+  .lvtx{color:#b8bac2;font-weight:700;font-size:10px;letter-spacing:.5px}
+  .xbar{position:relative;height:14px;border-radius:7px;background:#121317;border:1px solid rgba(255,255,255,.1);overflow:hidden;margin-top:3px}
+  .xbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3a8aff,#62d8ff);border-radius:7px}
+  .xbar span{position:relative;display:block;text-align:center;font-size:9px;line-height:14px;color:#fff;letter-spacing:1px;text-shadow:0 1px 2px #000}
+  .lvup{display:block !important;width:100% !important;margin:5px 0 0 !important;animation:mglow 1.4s ease-in-out infinite}
+  .card .cst{position:absolute;left:5px;top:4px;color:#ffd84a;font-size:10px;text-shadow:0 1px 2px #000}
+  .card .cdot{position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#3ad85a;box-shadow:0 0 8px #3ad85a;border:2px solid #111}
+  #cardsPop{position:fixed;inset:0;z-index:70;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#000a,#000e)}
+  .cpwrap{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2.4vh,16px)}
+  .cpwrap h3{margin:0;font-size:clamp(18px,5vh,28px);letter-spacing:4px;color:#ffd84a;text-shadow:0 0 18px #ffd84a66}
+  .cprow{display:flex;gap:clamp(10px,2.4vw,22px)}
+  .xcard{width:clamp(96px,22vh,150px);height:clamp(140px,32vh,215px);perspective:800px;opacity:0;animation:xdeal .45s cubic-bezier(.2,1.3,.4,1) forwards}
+  @keyframes xdeal{from{opacity:0;transform:translateY(60px) scale(.6) rotate(-8deg)}to{opacity:1;transform:none}}
+  .xin{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:xflip .6s cubic-bezier(.3,1.4,.5,1) forwards;transform:rotateY(180deg)}
+  .xin{animation-name:xflip;animation-duration:.6s;animation-delay:inherit}
+  @keyframes xflip{0%{transform:rotateY(180deg)}100%{transform:rotateY(0)}}
+  .xback,.xfront{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--tc);box-shadow:0 10px 26px #000c}
+  .xback{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#2a2b30 0 10px,#1c1d21 10px 20px);display:flex;align-items:center;justify-content:center}
+  .xback b{font-size:12px;letter-spacing:2px;color:#d93a36;transform:rotate(-20deg)}
+  .xfront{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 35%,#1c1d21),#141519);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 7px;box-sizing:border-box}
+  .xfront img{height:42%;object-fit:contain;filter:drop-shadow(0 4px 6px #000a)}
+  .xtier{font-size:9px;letter-spacing:2px;color:var(--tc)}
+  .xnm{font-size:clamp(10px,2.4vh,13px);letter-spacing:1px;text-align:center}
+  .xst{color:#ffd84a;font-size:12px}.xst i{font-style:normal;color:#4a4b52}
+  .xfront .xbar{width:100%}
+  .xlab{font-size:9px;letter-spacing:1px;color:#62d8ff}
+  .xcard.rare .xfront{box-shadow:0 0 24px color-mix(in srgb,var(--tc) 70%,#0000),0 10px 26px #000c}
+  .xcard.rare .xlab{color:#ff9ad8}
+  .xcard.unl .xfront{animation:mglow 1.2s ease-in-out infinite;border-color:#ffd84a}
+  .xcard.unl .xlab{color:#ffd84a;font-size:11px}
+  /* v6.6 party rooms */
+  .roomwrap{background:radial-gradient(ellipse at 50% 20%,#22232a,#0b0b0e 75%)}
+  .rmcode{color:#ffd84a;letter-spacing:6px;margin-left:6px;user-select:text;-webkit-user-select:text}
+  .rmbar{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px}
+  .arr.sm{width:34px;height:34px;font-size:24px;margin:0}
+  .rmarena{font-size:clamp(13px,3.6vh,18px);letter-spacing:1px;text-align:center}
+  .rmarena small{display:block;font-size:.62em;color:#b8bac2;font-weight:700}.rmarena .coin{width:12px;height:12px;vertical-align:-2px}
+  .rmslots{flex:1;display:flex;gap:clamp(6px,1.4vw,12px);justify-content:center;align-items:center;padding:6px 10px;min-height:0}
+  .rmslot{flex:0 1 160px;height:min(100%,230px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;box-sizing:border-box;text-align:center;
+    background:linear-gradient(180deg,#26272c,#18191d);border:1px solid rgba(255,255,255,.09);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 18px rgba(0,0,0,.45);min-width:0}
+  .rmslot.me{border-color:rgba(255,216,74,.55)}
+  .rmslot.champ{border-color:#ffd84a;box-shadow:0 0 22px rgba(255,216,74,.4)}
+  .rmslot.empty{opacity:.45;border-style:dashed}
+  .rmslot .rmav{width:clamp(40px,13vh,64px);height:clamp(40px,13vh,64px);border-radius:50%}
+  .rmslot.empty .rmav{background:#121317;border:2px dashed #3a3b42}
+  .rmslot b{font-size:clamp(11px,3vh,14px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rmslot small{font-size:10px;color:#8a8b92}
+  .rmch{display:flex;align-items:center;gap:4px;font-size:9px;color:#c9cad0;white-space:nowrap}.rmch img{height:18px}.rmch span{color:#ffd84a}
+  .rmcoin{font-size:10px;color:#b8bac2}.rmcoin .coin{width:11px;height:11px;vertical-align:-2px}
+  .rmtags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;min-height:16px}
+  .rmtags i{font-style:normal;font-size:8.5px;padding:2px 6px;border-radius:6px;letter-spacing:.5px}
+  .rh{background:#3a3b42;color:#fff}.rc{background:#ffd84a;color:#241800}.rf{background:#d93a36;color:#fff}.rn{background:#2a6ad8;color:#fff}.ry{background:#2e9a4a;color:#fff}
+  .rminfo{text-align:center;font-size:11px;color:#b8bac2;letter-spacing:1px;padding:0 10px}
+  .rmfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px 10px}
+  .rmfoot .btn{margin:0}
+  .rmhost{display:flex;align-items:center;gap:10px}.rmhost .btn.red{width:auto;padding:9px 26px;font-size:clamp(14px,4vh,20px)}
+  .rmwait{font-size:12px;color:#b8bac2}
+  #invPop,#cupPop{position:fixed;inset:0;z-index:72;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}
+  .invbox{width:min(520px,92vw);max-height:86vh;display:flex;flex-direction:column;gap:8px;padding:14px;background:linear-gradient(180deg,#26272c,#18191d);border:1px solid rgba(255,255,255,.09);border-radius:18px;box-shadow:0 18px 50px #000c;align-items:center}
+  .invbox h3{margin:0;letter-spacing:2px}.invbox h3 small{color:#ffd84a;margin-left:8px;font-size:.7em}
+  .invlist{width:100%;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .invrow{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:#1c1d21;border:1px solid rgba(255,255,255,.06)}
+  .invrow canvas{width:40px;height:40px}.invrow>div{flex:1;min-width:0}.invrow b{font-size:13px}.invrow .btn{margin:0}
+  .cupwrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;padding:20px 40px;animation:ovin .4s cubic-bezier(.2,1.3,.4,1)}
+  .cuprays{position:absolute;left:50%;top:34%;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(rgba(255,216,74,.18) 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:spinw 12s linear infinite;pointer-events:none}
+  .cupsvg{position:relative;width:clamp(90px,30vh,160px);filter:drop-shadow(0 0 24px rgba(255,216,74,.6));animation:cupup .9s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes cupup{from{transform:translateY(80px) scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
+  .cupav{position:relative;width:52px;height:52px;margin-top:-8px}
+  .cupwrap h2{position:relative;font-size:clamp(20px,6vh,34px);color:#fff}
+  .cupt{position:relative;color:#ffd84a;letter-spacing:4px;font-size:13px}
+  .cupwrap .btn{position:relative;width:auto;padding:9px 26px}
+  .conf{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:conf 2.6s linear infinite;opacity:.9}
+  @keyframes conf{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
 </head>
 <body>
@@ -610,6 +688,7 @@
     <div class="sel-left">
       <canvas id="prev" width="400" height="300"></canvas>
       <div class="sel-name" id="selName">BRAWLER</div>
+      <div class="sellvl" id="selLvl"></div>
       <div id="selStats"></div>
       <div class="power" id="selPower"></div>
       <div class="swatches" id="selStyle"></div>
@@ -682,6 +761,7 @@
           <div class="onlbl" id="onTable"></div>
           <button class="btn small gold" data-act="pickTable">CHANGE TABLE</button>
           <button class="btn red" data-act="host">CREATE ROOM</button>
+          <button class="btn small" data-act="oninvite">&#128101; INVITE FRIENDS</button>
         </div>
         <div class="oncard">
           <h3>JOIN A FRIEND</h3>
@@ -726,6 +806,20 @@
   <div class="frcardwrap" id="frCardWrap" style="display:none"><div class="frcard" id="frCard"></div></div>
 </div></div>
 <div class="frpop" id="frPop" style="display:none"></div>
+<div id="invPop" style="display:none"></div>
+<div id="cupPop" style="display:none"></div>
+<div id="room" class="ov"><div class="arwrap roomwrap">
+  <div class="arhead"><button class="btn small" id="rmLeave" data-act="rmleave">LEAVE ROOM</button><h2>ROOM <span id="rmCode" class="rmcode">-----</span></h2><div class="cashrow"><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
+  <div class="rmbar"><button class="arr sm" data-act="rmarL">&#8249;</button><div class="rmarena" id="rmArena"></div><button class="arr sm" data-act="rmarR">&#8250;</button></div>
+  <div class="rmslots" id="rmSlots"></div>
+  <div class="rminfo" id="rmInfo"></div>
+  <div class="rmfoot">
+    <button class="btn small" data-act="rminvite">&#128101; INVITE FRIENDS</button>
+    <div id="rmHostBtns" class="rmhost"><div class="tabs"><button data-rmr="1">BEST OF 1</button><button data-rmr="3">BEST OF 3</button><button data-rmr="5">BEST OF 5</button></div><button class="btn red" id="rmGo" data-act="rmgo">START</button></div>
+    <div id="rmGuestMsg" class="rmwait">Waiting for the host to start the next match...</div>
+  </div>
+</div></div>
+<div id="cardsPop" style="display:none"></div>
 
 <div id="settings" class="ov"><div class="panel" style="min-width:min(460px,90vw)">
   <h1>SET<span>TINGS</span></h1>
@@ -750,7 +844,7 @@
     <div class="hcard"><h3><i>&#128121;</i>BOSS FIGHTS</h3><p>3 seasons of 7 bosses, each season tougher. Beat a boss to unlock the next; clear a season to open the next season with new bosses, Legends and weapons. Wins pay <b>diamonds</b> (half on repeat wins). Bosses are very strong: use Legends or Exclusives.</p></div>
     <div class="hcard"><h3><i>&#128142;</i>DIAMONDS</h3><p>Spend diamonds on <b>EXCLUSIVE</b> fighters (1,000 &ndash; 10,000) and weapons (500 &ndash; 2,500) in the store.</p></div>
     <div class="hcard"><h3><i>&#127905;</i>LUCKY SPIN</h3><p>Tap <b>+</b> next to your coins or <b>SPIN</b>: 50 &ndash; 1,000 coins, 2 &ndash; 12 diamonds, or rarely a free fighter. 5 free spins every 2 hours, then 250 coins a spin.</p></div>
-    <div class="hcard"><h3><i>&#128722;</i>STORE</h3><p>Unlock fighters (Rookie to Legend) and weapons, buy <b>power upgrades</b> (3 stars) and outfit colours. Tier tabs help you find them fast.</p></div>
+    <div class="hcard"><h3><i>&#128722;</i>STORE</h3><p>Unlock fighters (Rookie to Legend) and weapons, buy <b>power upgrades</b> and outfit colours. Every win gives <b>3 fighter cards</b>: collect cards to add <b>stars</b> (more health and power) or to unlock new fighters for free. Tier tabs help you find them fast.</p></div>
     <div class="hcard"><h3><i>&#127760;</i>ONLINE</h3><p>Your main fighter (pick it in the store) fights. One player creates a room (best of 1, 3 or 5), the other types the room code.<br><b>Keyboard:</b> WASD move, J punch, K kick, L power, H block.</p></div>
   </div>
 </div></div>
@@ -764,25 +858,26 @@
 </div></div>
 
 <div id="result" class="ov"><div class="panel" style="position:relative;padding-top:52px">
-  <button class="btn small" data-act="resback" style="position:absolute;left:12px;top:12px;width:auto;margin:0;padding:6px 14px">&#8249; BACK</button>
+  <button class="btn small" id="resBackBtn" data-act="resback" style="position:absolute;left:12px;top:12px;width:auto;margin:0;padding:6px 14px">&#8249; BACK</button>
   <canvas class="resav" id="resAv" width="128" height="128" data-av="" data-fr=""></canvas>
   <h2 id="resText">YOU WIN</h2>
   <div class="reward" id="resReward"></div>
   <div class="msg" id="resMsg"></div>
   <button class="btn small fradd-btn" id="resFr" data-act="fradd" style="display:none">+ ADD FRIEND</button>
   <button class="btn red" id="btnRematch" data-act="rematch">REMATCH</button>
-  <button class="btn" data-act="quit">MENU</button>
+  <button class="btn red" id="resRoom" data-act="toroom" style="display:none">BACK TO ROOM</button>
+  <button class="btn" id="resQuit" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=dbab5ba0f9"></script>
-<script src="sprites.js?v=dbab5ba0f9"></script>
-<script src="stages.js?v=dbab5ba0f9"></script>
-<script src="data.js?v=dbab5ba0f9"></script>
-<script src="looks.js?v=dbab5ba0f9"></script>
-<script src="avatars.js?v=dbab5ba0f9"></script>
-<script src="avatars_static.js?v=dbab5ba0f9"></script>
-<script src="game.js?v=dbab5ba0f9"></script>
-<script src="fullscreen.js?v=dbab5ba0f9"></script>
+<script src="peerjs.min.js?v=ea38aba3ad"></script>
+<script src="sprites.js?v=ea38aba3ad"></script>
+<script src="stages.js?v=ea38aba3ad"></script>
+<script src="data.js?v=ea38aba3ad"></script>
+<script src="looks.js?v=ea38aba3ad"></script>
+<script src="avatars.js?v=ea38aba3ad"></script>
+<script src="avatars_static.js?v=ea38aba3ad"></script>
+<script src="game.js?v=ea38aba3ad"></script>
+<script src="fullscreen.js?v=ea38aba3ad"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>

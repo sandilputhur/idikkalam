@@ -346,8 +346,8 @@ Object.assign(MOVES, {
   sp_web: SPW({ su: 10, ac: 1, rc: 28, nohit: 1,
     wind: P({ lean: -.1, fua: 1.2, ffa: 2.2, wa: 1.6, bua: .3, bfa: 1.2 }), strike: P(Object.assign({ lean: .3, dx: 8, fua: 1.55, ffa: 1.55, wa: 1.55, bua: -.3, bfa: .4 }, STEP_L)) }),
   sp_flight: SPW({ su: 10, ac: 58, rc: 16, nohit: 1,
-    wind: PC({ lean: .4, fua: -.3, ffa: .3, bua: -.5, bfa: .3 }), airPose: PJ({ lean: .3, head: .45, fua: .5, ffa: .3, wa: .3, bua: -.6, bfa: .2 }),
-    strike: P({ lean: .3, head: .45, fua: .5, ffa: .3, wa: .3, bua: -.6, bfa: .2 }) }),
+    wind: PC({ lean: .4, fua: -.3, ffa: .3, bua: -.5, bfa: .3 }),
+    strike: P(Object.assign({ lean: .15, head: .3, fua: -.4, ffa: .3, wa: .3, bua: -.6, bfa: .2 }, STEP_L)) }),
   sp_missiles: SPW({ su: 14, ac: 1, rc: 26, nohit: 1,
     wind: PC({ lean: .45, fua: .2, ffa: .6, bua: .1, bfa: .5 }), strike: P({ lean: -.2, head: -.3, fua: 2.4, ffa: 2.6, wa: 2.4, bua: 2.3, bfa: 2.6 }) }),
   sp_pounce: SPW({ su: 10, ac: 26, rc: 20, nohit: 1,
@@ -387,7 +387,7 @@ const PTYPE = {
   beam: 'Fires a devastating beam from their weapon across the whole stage.',
   sprint: 'Zig-zags through the enemy at super speed: five hits and a launching uppercut. Cannot be blocked.',
   web: 'Shoots a silk strand that wraps the enemy and yanks them in for a flying kick.',
-  flight: 'Flies up and sweeps burning eye-lasers across the floor. Block it standing.',
+  flight: 'Plants his feet and sweeps burning eye-lasers across the floor. Block it standing.',
   missiles: 'Launches six homing micro-missiles that chase the enemy.',
   pounce: 'Leaps across the stage like a tiger and lands a spear strike with claw slashes.',
   swagger: 'Puts the shades on: the enemy freezes in fear. Struts in and swings for a home run.'
@@ -500,6 +500,11 @@ const NEW_FIGHTERS = [
       desc: PTYPE[pw[0]] + ' ' + PEL[pw[1]].d });
   }
 })();
+for (const C of CHARS) if (C.acc && C.acc.includes('wings')) {
+  C.acc = C.acc.filter(a => a !== 'wings'); if (!C.acc.includes('cape')) C.acc.push('cape');
+  const w = C.pal.wing && C.pal.wing !== 'energy' ? C.pal.wing : C.pal.acc || C.pal.torsoD;
+  C.pal.cape = C.pal.cape || w; C.pal.capeIn = C.pal.capeIn || C.pal.torsoD; delete C.pal.wing;
+}
 const TIERS = [[1500, 'ROOKIE', '#9aa0a8'], [3500, 'SKILLED', '#5fd34a'], [7500, 'VETERAN', '#3aa8ff'], [14000, 'ELITE', '#b06aff'], [22000, 'MASTER', '#ff8a2a'], [1e9, 'LEGEND', '#ff3a4a'], [2e9, 'EXCLUSIVE', '#3ae8ff']];
 const DIA_PRICE = { kalari: 1000, adamant: 2500, garuda: 4500, yaksha: 7000, zenith: 10000, vajra: 3000, silkviper: 3500, aethon: 5000, voltknight: 5500, velan: 6000, shades: 7500 };
 const SEASON_OF = { kaiju: 2, vortexa: 2, nightmare: 2, sentinel: 2, raijin: 2, crimsononi: 2, solaris: 3, abyssal: 3, frostfang: 3, inferno: 3, dreadknight: 3, aurora: 3 };
