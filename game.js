@@ -1,6 +1,6 @@
 'use strict';
 const DIA_URI = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e8fdff%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%235fe6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a7ad8%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23bff6ff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%232a9ae8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M14%208h36l12%2016-30%2034L2%2024z%22%20fill%3D%22url%28%23a%29%22%20stroke%3D%22%230a3a6a%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M2%2024h60M14%208l8%2016%2010%2034M50%208l-8%2016-10%2034M22%2024l10-16%2010%2016%22%20fill%3D%22none%22%20stroke%3D%22%230a3a6a%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M22%2024h20L32%2058z%22%20fill%3D%22url%28%23b%29%22%20opacity%3D%22.6%22/%3E%3Cpath%20d%3D%22M16%2012l6%208%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E";
-/* IDIKKALAM v6.6.2 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
+/* IDIKKALAM v6.6.3 - engine: rig, combat, weapons, projectiles, powers, AI, input, netcode, UI.
    Data (poses, moves, weapons, fighters) lives in data.js; sprite metadata in sprites.js. */
 (() => {
 const cv = document.getElementById('game');
@@ -764,9 +764,10 @@ function specialHook(f, opp, m, fd) {
       }
       break;
     case 'sp_soldier':
-      if (t === fd.su) {
-        f.vy = -22; f.onGround = false; f.vx = clamp((opp.x - f.x) / 41, -15, 15);
-        emit({ e: 'snd', s: 'jet' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3, c: '#ffb04a' });
+      if (t === fd.su) { f.aux = Math.sign(opp.x - f.x) || f.facing; f.exploded = false; emit({ e: 'snd', s: 'jet' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3, c: '#ffb04a' }); }
+      if (t >= fd.su && t < fd.su + 16 && !f.exploded) {   // jet charge along the ground
+        f.vx = f.aux * 22; if (t % 2 === 0) emit({ e: 'dust', x: f.x - f.aux * 40, n: 2, s: .8, c: '#ffb04a' });
+        if (Math.abs(opp.x - f.x) < 130 || t === fd.su + 15) { f.exploded = true; f.vx = 0; explode(f, f.x + f.aux * 50, -70, 175, { dmg: 20 * f.C.pow * upB(f), kb: 12, launch: -13, stun: 28, bstun: 16, heavy: 1, special: 1 }, '#ff9a3d'); emit({ e: 'shake', a: 12 }); }
       }
       break;
     case 'sp_woodsman':
@@ -1118,7 +1119,7 @@ class CPU {
     this.hold = { f: 0, b: 0, u: 0, d: 0 };
     const r = Math.random();
     if (me.meter >= 100 && me.C.pw) {
-      const rng = { cyclone: 210, skyfall: 700, phantom: 380, hurl: 800, dragon: 170, eruption: 700, barrage: 900, thunder: 900, vortex: 600, clone: 700, drain: 300, berserk: 260, hook: 420, meteor: 900, counter: 0, beam: 900, sprint: 520, web: 600, flight: 800, missiles: 950, pounce: 650, swagger: 700 }[me.C.pw.type];
+      const rng = { cyclone: 210, skyfall: 330, phantom: 380, hurl: 800, dragon: 170, eruption: 700, barrage: 900, thunder: 900, vortex: 600, clone: 700, drain: 300, berserk: 260, hook: 420, meteor: 900, counter: 0, beam: 900, sprint: 520, web: 600, flight: 800, missiles: 950, pounce: 520, swagger: 700 }[me.C.pw.type];
       if (dist < rng && Math.random() < .7) { o.pS = true; return o; }
     } else if (me.meter >= 100) {
       const id = me.C.id, far = ['woodsman', 'wizard', 'soldier', 'agent'].includes(id);
@@ -1814,7 +1815,7 @@ function powerHook(f, opp, m, fd) {
       if (t >= su && t < su + m.ac && (t - su) % 7 === 0) emit({ e: 'snd', s: 'slash' });
       break;
     case 'skyfall':
-      if (t === su) { f.vy = -21; f.onGround = false; f.vx = clamp((opp.x - f.x) / 42, -14, 14); emit({ e: 'snd', s: 'jump' }); emit({ e: 'dust', x: f.x, n: 9, s: 1.3 }); }
+      if (t === su) { const x = f.x + f.facing * 90; emit({ e: 'quake', x, c: col }); emit({ e: 'snd', s: 'crush' }); emit({ e: 'shake', a: 14 }); emit({ e: 'dust', x, n: 14, s: 1.6 }); explode(f, x, -40, 230, pspec(f, { dmg: 18, kb: 11, launch: -12, stun: 28, bstun: 16 }, true), col, mul); }
       break;
     case 'phantom':
       if (t === su) { f.aux = Math.sign(opp.x - f.x) || f.facing; f.inv = 26; emit({ e: 'snd', s: 'dash' }); emit({ e: 'dust', x: f.x, d: -f.aux, n: 6 }); }
@@ -1829,7 +1830,7 @@ function powerHook(f, opp, m, fd) {
       if (t === su) { const tp = tipW(); spawnProj(Object.assign({}, base, { k: 'giant', x: tp[0], y: Math.min(tp[1], -120), vx: f.facing * 15, life: 140, r: 46, dmg: 14 * mul, ret: 40 })); emit({ e: 'snd', s: 'whoosh2' }); }
       break;
     case 'dragon':
-      if (t === su) { f.vy = -16; f.onGround = false; f.vx = f.facing * 7; emit({ e: 'pillar', x: f.x + f.facing * 30, c: col }); emit({ e: 'snd', s: 'whoosh2' }); }
+      if (t === su) { f.vx = f.facing * 9; emit({ e: 'pillar', x: f.x + f.facing * 90, c: col }); emit({ e: 'snd', s: 'whoosh2' }); }
       break;
     case 'eruption':
       if (t === su) { spawnProj(Object.assign({}, base, { k: 'wave', x: f.x + f.facing * 70, y: 0, vx: f.facing * 13, life: 80, r: 40, dmg: 15 * mul })); emit({ e: 'shake', a: 10 }); emit({ e: 'snd', s: 'boom' }); }
@@ -1907,7 +1908,9 @@ function powerHook(f, opp, m, fd) {
       if (t === su) { for (let i = 0; i < 6; i++) spawnProj(Object.assign({}, base, { k: 'missile', w: -1, x: f.x - f.facing * 18 + (i % 2 ? -14 : 14), y: f.y - 230, vx: -f.facing * (1.5 + i * .6), vy: -9 - i * 1.4, life: 170, r: 22, dmg: 4.2 * mul, wait: i * 5, sp: 9 })); emit({ e: 'snd', s: 'jet' }); emit({ e: 'smoke', x: f.x }); }
       break;
     case 'pounce':   // Velan: tiger leap with a spear strike
-      if (t === su) { f.vx = clamp((opp.x - f.x) / 22, -26, 26); f.vy = -17; f.onGround = false; f.hit2 = 0; emit({ e: 'snd', s: 'roar' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3 }); }
+      if (t === su) { f.aux = Math.sign(opp.x - f.x) || f.facing; f.hit2 = 0; emit({ e: 'snd', s: 'roar' }); emit({ e: 'dust', x: f.x, n: 10, s: 1.3 }); }
+      if (t >= su && t < su + 16 && !f.hit2) { f.vx = f.aux * 26; if (t % 2 === 0) emit({ e: 'dust', x: f.x - f.aux * 40, n: 2, s: .7 }); }
+      if (f.hit2 || t >= su + 16) f.vx = 0;
       if (t > su && t < su + m.ac && !f.hit2 && opp.hp > 0 && Math.abs(opp.x - f.x) < 160 && Math.abs(opp.y - f.y) < 220 && hurtbox(opp)) {
         f.hit2 = 1; applyHit(f, opp, pspec(f, { dmg: 17, kb: 6, stun: 40, launch: -6, proj: 1 }, true), [opp.x, opp.y - 120], f.facing, mul, col);
         emit({ e: 'slashes', x: opp.x, y: opp.y - 140, c: '#ff9a2a' }); emit({ e: 'slashes', x: opp.x + 24, y: opp.y - 100, c: '#ffcf6a' }); emit({ e: 'snd', s: 'slash2' });
@@ -5796,7 +5799,7 @@ function applyQ() {
   DPRCAP = Q.dpr; resize(); WXS.stage = -1; document.body.classList.toggle('hifx', QKEY === 'high');
 }
 try { navigator.getBattery && navigator.getBattery().then(b => { const u = () => { const lb = b.level <= .2 && !b.charging; if (lb !== LOWBAT) { LOWBAT = lb; applyQ(); } }; b.addEventListener('levelchange', u); b.addEventListener('chargingchange', u); u(); }).catch(() => {}); } catch (e) {}
-{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.6.2' + (location.protocol === 'file:' ? '' : ' · WEB'); }
+{ const t = document.getElementById('verTag'); if (t) t.textContent = 'VERSION 6.6.3' + (location.protocol === 'file:' ? '' : ' · WEB'); }
 window.__KK = { get G() { return G; }, get drawn() { return DRAWN; }, get q() { return QKEY; }, updParts, CPU, cpuPick, startMatch, startExec, EX, fk, POSE, ORDER, snd, step, render, KEYSDOWN, setSrc: (i, v) => { SRC[i] = v; }, guestSend, prof: () => PROF, saveProf, fkFor, drawFighter, setCtx: c => { ctx = c; } };
 applyQ();
 updCoins();
