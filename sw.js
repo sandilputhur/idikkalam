@@ -1,6 +1,6 @@
 // Idikkalam service worker: always the newest version when online, saved copy when offline.
 // When a new version is published it takes over at once and reloads open pages, so nobody stays on an old copy.
-const CACHE = 'idikkalam-6adbc2ece9';
+const CACHE = 'idikkalam-dbab5ba0f9';
 self.addEventListener('install', e => { e.waitUntil((async () => {
   if (self.registration.active) { const f = await caches.open('idikkalam-flags'); await f.put('updating', new Response('1')); }
   await self.skipWaiting(); })()); });

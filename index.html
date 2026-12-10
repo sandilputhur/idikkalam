@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = '6adbc2ece9'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'dbab5ba0f9'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -464,6 +464,104 @@
   #bTitle{font-size:clamp(14px,4.4vh,22px);white-space:nowrap}
   #bTitle small{font-size:.6em}
   .bseasons button{white-space:nowrap;padding:4px 9px;font-size:10px}
+
+  /* ================= v6.5 MATTE THEME ================= */
+  :root{--m1:#2c2d32;--m2:#1c1d21;--mline:rgba(255,255,255,.09);--mhi:rgba(255,255,255,.07);--mtx:#f2f2f4;--msub:#a3a5ad;
+    --mshadow:0 1px 0 rgba(0,0,0,.6),0 8px 18px rgba(0,0,0,.5);--mred1:#d93a36;--mred2:#a81d1c;--ease:cubic-bezier(.2,.8,.2,1)}
+  html,body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:800}
+  button{font-weight:800}
+  /* surfaces */
+  .panel,.frcard,.frpop{background:linear-gradient(180deg,#26272c,#18191d) !important;border:1px solid var(--mline) !important;border-radius:20px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 18px 50px rgba(0,0,0,.6) !important}
+  /* every button */
+  .btn{background:linear-gradient(180deg,var(--m1),var(--m2));color:var(--mtx);border:1px solid var(--mline);border-radius:14px;
+    box-shadow:inset 0 1px 0 var(--mhi),var(--mshadow);text-shadow:none;letter-spacing:1px;transition:transform .14s var(--ease),box-shadow .14s var(--ease),filter .14s}
+  .btn:active{transform:translateY(1px) scale(.97);box-shadow:inset 0 1px 0 var(--mhi),0 1px 0 rgba(0,0,0,.6),0 3px 8px rgba(0,0,0,.45)}
+  .btn.red{background:linear-gradient(180deg,var(--mred1),var(--mred2));color:#fff;border-color:rgba(255,140,130,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 0 rgba(0,0,0,.6),0 8px 22px rgba(170,20,20,.38)}
+  .btn.blue{background:linear-gradient(180deg,#3a60bb,#27469a);color:#fff;border-color:rgba(150,180,255,.25)}
+  .btn.gold{background:linear-gradient(180deg,#f0c23a,#c9961a);color:#241800;border-color:rgba(255,230,150,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--mshadow)}
+  .btn[disabled]{opacity:.4;filter:saturate(.4)}
+  /* tabs, tier chips, season tabs, graphics buttons */
+  .tabs button,.tierbar button,.bseasons button,.gfxbtns button{background:linear-gradient(180deg,#2a2b30,#1d1e22) !important;border:1px solid var(--mline) !important;border-radius:11px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 3px 8px rgba(0,0,0,.4) !important;transition:transform .12s var(--ease),background .15s}
+  .tabs button{color:#c9cad0}
+  .tabs button.on,.gfxbtns button.on{background:linear-gradient(180deg,#f0c23a,#c9961a) !important;color:#241800 !important;border-color:rgba(255,230,150,.35) !important}
+  .tierbar button.on,.bseasons button.on{background:var(--tc) !important;color:#111 !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 14px color-mix(in srgb,var(--tc) 45%,#0000) !important}
+  .tabs button:active,.tierbar button:active,.bseasons button:active,.gfxbtns button:active{transform:scale(.95)}
+  /* cards in the store, profile and friends lists */
+  .card,.pfcard{background:linear-gradient(180deg,#25262b,#191a1e);border:1px solid var(--mline);border-bottom:3px solid var(--tc,#3a3b42);border-radius:14px;
+    box-shadow:inset 0 1px 0 var(--mhi),0 6px 14px rgba(0,0,0,.45);transition:transform .14s var(--ease)}
+  .card:active,.pfcard:active{transform:scale(.96)}
+  .card.sel{background:linear-gradient(180deg,#2e2b22,#1e1c16);border-color:rgba(255,216,74,.7);box-shadow:0 0 0 1px rgba(255,216,74,.5),0 0 18px rgba(255,216,74,.25)}
+  .tag{background:rgba(10,10,12,.75);border:1px solid var(--mline)}
+  /* money pills */
+  .coins{background:linear-gradient(180deg,#26272c,#17181c) !important;border:1px solid var(--mline) !important;border-radius:999px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 6px 14px rgba(0,0,0,.45) !important;color:var(--mtx) !important}
+  .coins.dias{color:var(--mtx) !important}
+  .topright .coins{padding:6px 8px 6px 10px !important;font-size:20px;gap:10px}
+  .topright .coins .coin,.topright .coins.dias .dia{width:28px;height:28px}
+  .topright .coins.dias{padding:6px 16px 6px 12px !important}
+  .cplus{width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);background:linear-gradient(180deg,#34353b,#1f2024);color:#f2f2f4;font:800 20px/1 "Segoe UI",Arial,sans-serif;
+    box-shadow:inset 0 1px 0 var(--mhi);transition:transform .12s var(--ease)}
+  .cplus:active{transform:scale(.9)}
+  /* SPIN + STORE tiles */
+  .shoprow{gap:12px}
+  .storebtn{width:76px;height:76px;justify-content:center;gap:4px;padding:0 !important;background:linear-gradient(180deg,#2a2b30,#1a1b1f) !important;border:1px solid var(--mline) !important;border-radius:16px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 8px 18px rgba(0,0,0,.5) !important;color:var(--mtx) !important;font-size:13px !important;letter-spacing:.5px !important;transition:transform .14s var(--ease)}
+  .storebtn:active{transform:scale(.94)}
+  .storebtn svg{width:36px;height:36px}
+  .spinbtn{color:var(--mtx) !important}
+  .spinbtn .freetag{top:-11px;right:50%;transform:translateX(50%);background:linear-gradient(180deg,#2a2b30,#1a1b1f);color:#e8e8ec;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:1px 8px;font-size:10px;animation:none}
+  /* profile / friends cards */
+  .profbtn{background:linear-gradient(180deg,#2a2b30,#1a1b1f) !important;border:1px solid var(--mline) !important;border-radius:18px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 8px 18px rgba(0,0,0,.5) !important;padding:5px 34px 5px 6px !important;transition:transform .14s var(--ease)}
+  .profbtn:active{transform:scale(.96)}
+  .profbtn b{font-weight:800;font-size:15px;color:var(--mtx)}.profbtn i{color:var(--msub);font-size:11px;font-weight:700}
+  .profbtn::after{color:#cfd0d6 !important;font-weight:400 !important;font-size:30px !important}
+  .profbtn canvas{box-shadow:0 0 0 2px #8a8b92,0 0 0 4px #1a1b1f !important}
+  /* boss card */
+  .bossbtn{background:linear-gradient(180deg,#2a2b30,#1a1b1f) !important;border:2px solid #e03a34 !important;border-radius:18px !important;
+    box-shadow:inset 0 1px 0 var(--mhi),0 0 18px rgba(224,58,52,.35),0 8px 18px rgba(0,0,0,.5) !important;padding:8px 22px 8px 10px !important;transition:transform .14s var(--ease)}
+  .bossbtn:active{transform:scale(.96)}
+  .bossbtn b{font-size:18px;font-weight:800}.bossbtn i{color:var(--msub) !important;font-weight:700;font-size:11px}
+  /* home buttons: rounded matte instead of slanted metal */
+  .mbtn{filter:none !important;transition:transform .14s var(--ease)}
+  .mbtn:active{transform:translateY(1px) scale(.97) !important}
+  .mstart,.mmulti,.msmall{clip-path:none !important;padding:0 !important;border-radius:16px !important;animation:none !important}
+  .mstart>span,.mmulti>span,.msmall>span{clip-path:none !important;border-radius:16px;font-family:"Segoe UI",Roboto,Arial,sans-serif !important;font-style:normal !important;font-weight:800;text-shadow:none !important;letter-spacing:1px}
+  .mstart>span::before,.mstart>span::after,.mmulti>span::after{display:none !important}
+  .mstart{background:none !important;box-shadow:0 1px 0 rgba(0,0,0,.6),0 10px 26px rgba(170,20,20,.42) !important}
+  .mstart>span{background:linear-gradient(180deg,#dc3d38,#b01f1e) !important;border:1px solid rgba(255,150,140,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);box-sizing:border-box}
+  .mmulti,.msmall{background:none !important;box-shadow:var(--mshadow) !important}
+  .mmulti>span,.msmall>span{background:linear-gradient(180deg,#2c2d32,#1b1c20) !important;border:1px solid var(--mline);box-shadow:inset 0 1px 0 var(--mhi);box-sizing:border-box}
+  .msmall>span{border-radius:14px}.msmall{border-radius:14px !important}
+  .mstart>span{font-size:clamp(22px,6.4vh,42px) !important}
+  .mmulti>span{font-size:clamp(14px,4.4vh,25px) !important}
+  .msmall>span{font-size:clamp(11px,3.3vh,17px) !important}
+  .mver{margin-top:clamp(2px,1vh,8px)}
+  .mver .vertag{font-family:"Segoe UI",Roboto,Arial,sans-serif;font-weight:700;letter-spacing:4px;color:#b8bac2}
+  .mextra .btn.small{padding:5px 12px;font-size:11px}
+  .ms{font-family:"Segoe UI",Roboto,Arial,sans-serif !important;font-weight:700 !important;letter-spacing:clamp(4px,1.2vw,10px) !important}
+  .ms i{display:none}
+  /* arena / boss / spin headers + carousel arrows + inputs */
+  .arr{background:linear-gradient(180deg,#2a2b30,#1a1b1f);border:1px solid var(--mline);box-shadow:inset 0 1px 0 var(--mhi),var(--mshadow);transition:transform .12s var(--ease)}
+  .arr:active{transform:scale(.92)}
+  input{background:#16171b;color:var(--mtx);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+  .aplay{border:1px solid rgba(255,230,150,.35) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px rgba(0,0,0,.45) !important;border-radius:14px !important;font-family:"Segoe UI",Roboto,Arial,sans-serif;font-weight:800}
+  .acard{border-width:2px !important}
+  .hcard{background:linear-gradient(180deg,#26272c,#18191d);border:1px solid var(--mline);box-shadow:inset 0 1px 0 var(--mhi),0 6px 14px rgba(0,0,0,.4)}
+  /* smooth screens: each screen glides in (opacity + transform only) */
+  .ov.show:not(#vs)>*{animation:ovin .26s var(--ease) backwards}
+  @keyframes ovin{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+  #menu.show>*{animation:ovin .34s var(--ease) backwards}
+  .profbtn,.topright,.bossbtn{animation:ovin .34s var(--ease) backwards}
+  @media (prefers-reduced-motion:reduce){.ov.show:not(#vs)>*,#menu.show>*,.profbtn,.topright,.bossbtn{animation:none}}
+  #menu::before{display:none}
+  .mstart{height:clamp(44px,13vh,84px) !important}
+  .mmulti{height:clamp(36px,10vh,62px) !important}
+  .msmall{height:clamp(32px,9vh,54px) !important}
+  .mhome{gap:clamp(7px,2vh,14px) !important}
+  #fsBtn,#instBtn{background:linear-gradient(180deg,#2c2d32,#1b1c20) !important;color:#e8e8ec !important;border:1px solid var(--mline) !important}
 </style>
 </head>
 <body>
@@ -482,7 +580,7 @@
 <div class="topright" id="topRight" style="display:none">
   <div class="cashrow"><div class="coins dias" id="topDias"><span class="dia"></span><span id="diaVal">0</span></div><div class="coins" id="topCoins"><span class="coin"></span><span id="coinVal">0</span><button class="cplus" data-act="spin" aria-label="Lucky spin">+</button></div></div>
   <div class="shoprow"><button class="storebtn spinbtn" id="spinBtn" data-act="spin" aria-label="Lucky spin"><svg viewBox="0 0 48 48" width="38" height="38"><circle cx="24" cy="25" r="19" fill="#d8323a" stroke="#111" stroke-width="3"/><path d="M24 25L24 6A19 19 0 0 1 42 20z" fill="#ffd84a"/><path d="M24 25L42 20A19 19 0 0 1 35 40z" fill="#2d55a8"/><path d="M24 25L35 40A19 19 0 0 1 13 40z" fill="#2a9a4a"/><path d="M24 25L13 40A19 19 0 0 1 6 20z" fill="#7a3ad8"/><circle cx="24" cy="25" r="19" fill="none" stroke="#111" stroke-width="3"/><circle cx="24" cy="25" r="5" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M18 2h12l-6 9z" fill="#fff" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/></svg><span>SPIN</span><i class="freetag">FREE</i></button>
-  <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M7 19h34v23H7z" fill="#f4efe2" stroke="#111" stroke-width="3"/><path d="M4 7h40l3 12H1z" fill="#e15b55" stroke="#111" stroke-width="3" stroke-linejoin="round"/><path d="M12 7l-3 12M20 7l-1 12M28 7l1 12M36 7l3 12" stroke="#fff" stroke-width="3.5"/><rect x="19" y="27" width="10" height="15" fill="#2d55a8" stroke="#111" stroke-width="2.5"/><rect x="10" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><rect x="32" y="24" width="6" height="6" fill="#7fd8ff" stroke="#111" stroke-width="2"/><circle cx="26.5" cy="35" r="1.4" fill="#ffd84a"/></svg><span>STORE</span></button></div>
+  <button class="storebtn" data-act="store" aria-label="Store"><svg viewBox="0 0 48 48" width="38" height="38"><path d="M8 6h32l4 12H4z" fill="#f2f2f4"/><path d="M4 18c0 3 2.7 5 6 5s6-2 6-5c0 3 2.7 5 6 5h4c3.3 0 6-2 6-5 0 3 2.7 5 6 5s6-2 6-5" fill="#f2f2f4"/><path d="M8 22v20h32V22" fill="none" stroke="#f2f2f4" stroke-width="4" stroke-linejoin="round"/><rect x="13" y="28" width="9" height="14" fill="#f2f2f4"/><rect x="26" y="28" width="9" height="8" rx="1" fill="#f2f2f4"/><path d="M16 6l-2 12M24 6v12M32 6l2 12" stroke="#2a2b30" stroke-width="2.5"/></svg><span>STORE</span></button></div>
 </div>
 <button class="bossbtn" id="bossBtn" data-act="bosses" aria-label="Boss fights"><svg viewBox="0 0 48 48" width="46" height="46"><path d="M24 4C13 4 6 12 6 22c0 6 3 10 7 12v6h22v-6c4-2 7-6 7-12C42 12 35 4 24 4z" fill="#f2ece0" stroke="#111" stroke-width="3"/><path d="M8 12L3 3l10 5M40 12l5-9-10 5" fill="#d8323a" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="16.5" cy="22" rx="5" ry="5.5" fill="#d8323a" stroke="#111" stroke-width="2.5"/><ellipse cx="31.5" cy="22" rx="5" ry="5.5" fill="#d8323a" stroke="#111" stroke-width="2.5"/><path d="M24 27l-3 5h6z" fill="#111"/><path d="M17 40v-5M22 40v-5M27 40v-5M32 40v-5" stroke="#111" stroke-width="2.5"/></svg><span><b>BOSS FIGHTS</b><i>WIN DIAMONDS</i></span></button>
 <button class="profbtn frbtn" id="frBtn" data-act="friends" aria-label="Friends"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="17" cy="16" r="8" fill="#7fd8ff" stroke="#111" stroke-width="3"/><path d="M3 40c0-9 6-14 14-14s14 5 14 14z" fill="#2d55a8" stroke="#111" stroke-width="3"/><circle cx="33" cy="18" r="7" fill="#ffd84a" stroke="#111" stroke-width="3"/><path d="M27 29c2-1 4-1.5 6-1.5 7 0 12 4.5 12 12.5H32" fill="#e15b55" stroke="#111" stroke-width="3"/></svg><span><b>FRIENDS</b><i id="frBadge">0 ONLINE</i></span></button>
@@ -502,7 +600,7 @@
     <button class="mbtn msmall" data-act="settings"><span><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6zm9 5.2l-2.2.4c-.2.7-.5 1.4-.9 2l1.3 1.8-1.9 1.9-1.8-1.3c-.6.4-1.3.7-2 .9L13 21h-2l-.4-2.2c-.7-.2-1.4-.5-2-.9l-1.8 1.3-1.9-1.9 1.3-1.8c-.4-.6-.7-1.3-.9-2L3 13.4v-2.8l2.2-.4c.2-.7.5-1.4.9-2L4.8 6.4l1.9-1.9 1.8 1.3c.6-.4 1.3-.7 2-.9L11 3h2l.4 2.2c.7.2 1.4.5 2 .9l1.8-1.3 1.9 1.9-1.3 1.8c.4.6.7 1.3.9 2l2.2.4z" fill="#fff"/></svg>SETTINGS</span></button>
   </div>
   <div class="mextra"><button class="btn small gold" id="fsBtn" data-act="fullscreen" style="display:none">&#x26F6; FULL SCREEN</button><button class="btn small blue" id="instBtn" data-act="install" style="display:none">&#x2B07; INSTALL APP</button></div>
-  <div class="mver"><i></i><span class="vertag" id="verTag"></span><i></i></div>
+  <div class="mver"><span class="vertag" id="verTag"></span></div>
 </div></div>
 
 <div id="select" class="ov"><div class="panel">
@@ -676,15 +774,15 @@
   <button class="btn" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=6adbc2ece9"></script>
-<script src="sprites.js?v=6adbc2ece9"></script>
-<script src="stages.js?v=6adbc2ece9"></script>
-<script src="data.js?v=6adbc2ece9"></script>
-<script src="looks.js?v=6adbc2ece9"></script>
-<script src="avatars.js?v=6adbc2ece9"></script>
-<script src="avatars_static.js?v=6adbc2ece9"></script>
-<script src="game.js?v=6adbc2ece9"></script>
-<script src="fullscreen.js?v=6adbc2ece9"></script>
+<script src="peerjs.min.js?v=dbab5ba0f9"></script>
+<script src="sprites.js?v=dbab5ba0f9"></script>
+<script src="stages.js?v=dbab5ba0f9"></script>
+<script src="data.js?v=dbab5ba0f9"></script>
+<script src="looks.js?v=dbab5ba0f9"></script>
+<script src="avatars.js?v=dbab5ba0f9"></script>
+<script src="avatars_static.js?v=dbab5ba0f9"></script>
+<script src="game.js?v=dbab5ba0f9"></script>
+<script src="fullscreen.js?v=dbab5ba0f9"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
