@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* self-heal: if this page is an old saved copy, drop all saved copies and load the newest version */
-(function () { var V = 'ea38aba3ad'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+(function () { var V = 'a6755dec74'; try { fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
   if (!j || !j.v || j.v === V || sessionStorage.getItem('kkfix' + j.v)) return; sessionStorage.setItem('kkfix' + j.v, '1');
   var p = [], go = function () { location.reload(); };
   if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
@@ -750,7 +750,7 @@
 </div></div>
 
 <div id="online" class="ov"><div class="arwrap onwrap">
-  <div class="arhead"><button class="btn small" data-act="netback">&#8249; BACK</button><h2>ONLINE FIGHT</h2><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div>
+  <div class="arhead"><button class="btn small" data-act="netback">&#8249; BACK</button><h2>ONLINE FIGHT</h2><div style="width:90px"></div></div>
   <div class="onbody">
     <div id="onChoose">
       <div class="oncols">
@@ -809,7 +809,7 @@
 <div id="invPop" style="display:none"></div>
 <div id="cupPop" style="display:none"></div>
 <div id="room" class="ov"><div class="arwrap roomwrap">
-  <div class="arhead"><button class="btn small" id="rmLeave" data-act="rmleave">LEAVE ROOM</button><h2>ROOM <span id="rmCode" class="rmcode">-----</span></h2><div class="cashrow"><div class="coins"><span class="coin"></span><span class="cv">0</span></div></div></div>
+  <div class="arhead"><button class="btn small" id="rmLeave" data-act="rmleave">LEAVE ROOM</button><h2>ROOM <span id="rmCode" class="rmcode">-----</span></h2><div style="width:120px"></div></div>
   <div class="rmbar"><button class="arr sm" data-act="rmarL">&#8249;</button><div class="rmarena" id="rmArena"></div><button class="arr sm" data-act="rmarR">&#8250;</button></div>
   <div class="rmslots" id="rmSlots"></div>
   <div class="rminfo" id="rmInfo"></div>
@@ -869,15 +869,15 @@
   <button class="btn" id="resQuit" data-act="quit">MENU</button>
 </div></div>
 
-<script src="peerjs.min.js?v=ea38aba3ad"></script>
-<script src="sprites.js?v=ea38aba3ad"></script>
-<script src="stages.js?v=ea38aba3ad"></script>
-<script src="data.js?v=ea38aba3ad"></script>
-<script src="looks.js?v=ea38aba3ad"></script>
-<script src="avatars.js?v=ea38aba3ad"></script>
-<script src="avatars_static.js?v=ea38aba3ad"></script>
-<script src="game.js?v=ea38aba3ad"></script>
-<script src="fullscreen.js?v=ea38aba3ad"></script>
+<script src="peerjs.min.js?v=a6755dec74"></script>
+<script src="sprites.js?v=a6755dec74"></script>
+<script src="stages.js?v=a6755dec74"></script>
+<script src="data.js?v=a6755dec74"></script>
+<script src="looks.js?v=a6755dec74"></script>
+<script src="avatars.js?v=a6755dec74"></script>
+<script src="avatars_static.js?v=a6755dec74"></script>
+<script src="game.js?v=a6755dec74"></script>
+<script src="fullscreen.js?v=a6755dec74"></script>
 <div id="rotateMsg"><div><svg viewBox="0 0 64 64" width="90" height="90"><rect x="18" y="6" width="28" height="52" rx="6" fill="none" stroke="#ffd84a" stroke-width="4"/><path d="M8 40a24 24 0 0 0 20 16" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 50l5 6-7 3" fill="none" stroke="#fff" stroke-width="4"/></svg><br>TURN YOUR PHONE SIDEWAYS</div></div>
 <style>#rotateMsg{display:none;position:fixed;inset:0;z-index:100;background:#000;color:#fff;font:20px "Arial Black",Arial,sans-serif;text-align:center;align-items:center;justify-content:center;letter-spacing:1px}
 @media (orientation:portrait) and (pointer:coarse){#rotateMsg{display:flex}}</style>
